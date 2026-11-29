@@ -151,7 +151,7 @@
   #bar { flex: 0 0 auto; position: relative; z-index: 60; display: flex; align-items: flex-start; padding: var(--controlGap) 0 var(--controlGap) var(--controlGap); border-bottom: 1px solid #1c2026; }
   #barL { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--controlGap); }
   .brow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--controlGap); min-width: 0; }
-  #barR { position: relative; flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: center; gap: var(--controlGap); }
+  #barR { position: relative; flex: 0 0 auto; width: 56px; display: flex; flex-direction: column; align-items: flex-end; padding-right: var(--edgeM, 0.4rem); gap: var(--controlGap); }
   /* кнопки: размеры и цвета как в index.html (высота 2rem, значки 2.4rem, зазор --controlGap, рамка #333, скругление 6px) */
   .brow2 { flex-wrap: nowrap; }
   @media (max-width: 399px) { .brow2 .menuBtn { padding: 0 0.35rem; font-size: 0.85rem; } }
@@ -161,8 +161,8 @@
   #btnRefresh svg, #btnDn svg { stroke-width: 1; }
   #btnRefresh svg { margin-right: 2px; }   /* принудительно на 1 px влево (в центрированной flex-кнопке отступ справа 2px сдвигает значок на 1px) */
   #btnRefresh path, #btnDn path { vector-effect: non-scaling-stroke; }   /* линия ровно 1 px при любом масштабе */
-  #btnRefresh { right: calc(50% + 1.2rem + var(--controlGap)); }
-  #btnDn { right: calc(50% + 3.6rem + 2 * var(--controlGap)); }
+  #btnRefresh { right: calc(var(--edgeM, 0.4rem) + 2.4rem + var(--controlGap)); }
+  #btnDn { right: calc(var(--edgeM, 0.4rem) + 4.8rem + 2 * var(--controlGap)); }
   #back, #book, #btnLog, #btnInv, #btnRefresh, #btnDn, #tfBtn, .menuBtn, #sbar button, .fab { height: 2rem; padding: 0 0.55rem; background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; line-height: 1; cursor: pointer; }
   #back, #book, #btnLog, #btnInv, #btnRefresh, #btnDn { width: 2.4rem; padding: 0; flex-shrink: 0; }
   #book { display: flex; align-items: center; justify-content: center; }
@@ -208,10 +208,8 @@
   #panel { display: none; flex-direction: column; position: absolute; right: 8px; top: 8px; width: 21rem; max-height: calc(100% - 16px); z-index: 40; background: #1a1a1e; border: 1px solid #333; border-radius: 8px; padding: 0.6rem; font-size: 0.9rem; -webkit-user-select: text; user-select: text; }
   #panel .phead { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem; }
   #panel .px { width: 2.4rem; height: 2rem; border: 0; background: none; color: #ddd; font-size: 1.4rem; cursor: pointer; }
-  #panel .pbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #444 #1a1a1e; }
-  #panel .pbody::-webkit-scrollbar { width: 6px; }
-  #panel .pbody::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
-  #panel .row { display: flex; align-items: flex-start; margin: 0.4rem 0; }
+  #panel .pbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+    #panel .row { display: flex; align-items: flex-start; margin: 0.4rem 0; }
   #panel .lb { flex: 0 0 5.4rem; width: 5.4rem; overflow-wrap: anywhere; min-height: 2rem; display: flex; align-items: center; font-size: 0.8rem; line-height: 1.05; color: #8b929c; padding-right: 0.3rem; }
   #panel .psec { display: flex; align-items: center; justify-content: space-between; margin: 0.7rem 0 0.2rem; padding-bottom: 0.25rem; border-bottom: 1px solid #2a2a30; font-size: 0.75rem; color: #8b929c; min-height: 1.5rem; }
   #panel .pdef { box-sizing: border-box; width: var(--btnW); overflow: hidden; height: 2rem; padding: 0; background: #24242a; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; cursor: pointer; }
@@ -248,10 +246,7 @@
   #panel .hex { width: 4.9rem; flex: 0 0 auto; margin: 0; padding: 0 0.4rem; font-size: 0.8rem; }
   #panel .fxta { display: block; width: 100%; min-height: 8rem; resize: none; background: #0f0f12; border: 1px solid #333; color: #eee; border-radius: 6px; padding: 0.4rem 0.5rem; font: 0.8rem/1.35 Consolas, 'DejaVu Sans Mono', monospace; white-space: pre; overflow: auto; tab-size: 2; }
   #panel .shhint { font-size: 0.75rem; line-height: 1.35; color: #8b929c; margin: 0.2rem 0 0.4rem; }
-  #panel .fxta::-webkit-scrollbar { width: 6px; height: 6px; }
-  #panel .fxta::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
-  #panel .fxta::-webkit-scrollbar-corner { background: transparent; }
-  #panel .fxta { scrollbar-width: thin; scrollbar-color: #444 #0f0f12; }
+  
   #panel .fxta:focus { outline: none; }
   #panel .fxst { margin: 0.25rem 0; font-size: 0.75rem; color: #7fd9a5; min-height: 1rem; overflow-wrap: anywhere; }
   #panel .fxst.bad { color: #ff4a33; }
@@ -344,6 +339,23 @@
   #appLogo { position: absolute; top: 0; right: calc(50% + 8.9rem + 3 * var(--controlGap)); }
   @media (orientation: landscape), (min-width: 768px) { #appLogo { right: calc(50% + 10.1rem + 3 * var(--controlGap)); } }
   #svcBox .menuList { left: 0; right: auto; }
+  /* Unified thin ash-grey scrollbar (same as in Index): 6 px, desktop and touch.
+     Zero specificity (*): any element with its own scrollbar rules keeps them. */
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-thumb { background: #3a4048; border-radius: 3px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-corner { background: transparent; }
+  /* Firefox only (no ::-webkit-scrollbar): the same look through the standard properties (in new Chrome they would override ::-webkit-scrollbar and make it thicker). */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: #3a4048 transparent; }
+  }
+  /* Movable dialogs: 4-way arrow at the pointer, cursor hidden, bright green frame while held */
+  .mvIcon { position: fixed; left: 0; top: 0; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; color: #7fd9a5; pointer-events: none; z-index: 100000; display: none; }
+  .mvIcon.on { display: block; }
+  .mvIcon svg { display: block; width: 100%; height: 100%; overflow: visible; animation: mvPulse 0.75s ease-in-out infinite; }
+  @keyframes mvPulse { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.14); } }
+  html.mvCursor, html.mvCursor * { cursor: none !important; }
+  .mvDragging { border-color: #4a9d6e !important; box-shadow: inset 0 0 0 2px #4a9d6e !important; }
 </style>
 <div id="app">
   <div id="bar">
@@ -421,7 +433,7 @@
   </div>
   <div id="stage">
     <canvas id="cv" role="img" aria-label="Price chart"></canvas>
-    <div id="bld">2026-11-24 20:30</div>
+    <div id="bld">2026-11-29 06:37</div>
     <div id="msg"><div id="msgText"></div><button id="msgRetry" type="button" style="display:none"></button></div>
     <div id="note"></div>
     <button id="btnLatest" class="fab" type="button">&#9654;&#9654;</button>
@@ -1092,34 +1104,67 @@ function noteFail() {
 /** GET с тремя попытками: 1-я по текущему маршруту, 2-я по другому (api.exchengine.com <-> основной адрес), 3-я снова по текущему. Маршрут, по которому
  *  пришёл ответ, запоминается (на 2 часа). Паузы 0,3 / 2 / 5 с; 429 — по Retry-After. cb(err, data): err = { fatal, status, reason } либо { fatal:false }. */
 function request(path, cb, opt) {
-  // opt (необязательно): { tries, tmo: [первая, остальные] (мс), delays: паузы между попытками (мс) } — для медленных каналов; по умолчанию 3 попытки, 10 / 15 с
+  // opt (необязательно): { tries, tmo: [первая, остальные] (мс), delays: паузы между попытками (мс) } — для медленных каналов; по умолчанию 3 по
   var maxTries = (opt && opt.tries) || 3; var tmo = (opt && opt.tmo) || [10000, 15000]; var delays = (opt && opt.delays) || [300, 2000, 5000];
   var tries = 0; var startAlt = routeAlt;
+  // Страхующий запрос для плохой мобильной связи: один и тот же адрес то отвечает за 0,3 с, то молчит. Если первая попытка не закончилась
+  // за HEDGE_MS, параллельно, НЕ отменяя её, уходит такой же запрос по другому маршруту; побеждает первый целый ответ, остальные отменяются.
+  var HEDGE_MS = 1500; var done = false; var hedgeOn = false; var gaveUp = false; var hedgeT = 0; var xs = [];
+  function finish() { done = true; clearTimeout(hedgeT); for (var i = 0; i < xs.length; i++) { try { xs[i].abort(); } catch (e) { /* уже завершён */ } } }
+  function success(useAlt, d) {
+    if (done) return;
+    failStreak = 0;
+    if (altSwitchable && useAlt !== routeAlt) { routeAlt = useAlt; lsSet(ALT_KEY, routeAlt ? String(Date.now()) : '0'); }   // этот маршрут сработал — дальше по нему
+    finish(); cb(null, d);
+  }
+  function fatal(status, d) { if (done) return; finish(); cb({ fatal: true, status: status, reason: d && d.reason || '' }); }
+  function giveUp() {
+    if (done) return;
+    if (hedgeOn) { gaveUp = true; return; }                    // страхующий запрос ещё в пути: ждём его
+    done = true; clearTimeout(hedgeT); noteFail(); cb({ fatal: false });
+  }
   function retry(wait) {
-    if (tries >= maxTries) { noteFail(); cb({ fatal: false }); return; }
+    if (done) return;
+    if (tries >= maxTries) { giveUp(); return; }
     setTimeout(attempt, wait || delays[Math.min(tries - 1, delays.length - 1)]);
   }
+  function startHedge() {
+    if (done || hedgeOn || !altSwitchable) return;
+    hedgeOn = true;
+    var hAlt = !startAlt; var h = new XMLHttpRequest(); xs.push(h);
+    h.open('GET', (hAlt ? API_ALT : SERVER) + path + (CID ? '&c=' + CID : ''), true);
+    h.timeout = tmo[1];
+    function hbad() { hedgeOn = false; if (gaveUp && !done) { gaveUp = false; giveUp(); } }
+    h.onload = function () {
+      var d = null;
+      try { d = JSON.parse(h.responseText); } catch (e) { d = null; }
+      if (h.status === 200 && d) { hedgeOn = false; success(hAlt, d); return; }
+      if (h.status === 400 || h.status === 404) { hedgeOn = false; fatal(h.status, d); return; }
+      hbad();
+    };
+    h.onerror = hbad; h.ontimeout = hbad;
+    try { h.send(); } catch (e) { hbad(); }
+  }
   function attempt() {
+    if (done) return;
     tries += 1;
     var useAlt = altSwitchable ? (tries % 2 === 1 ? startAlt : !startAlt) : false;
-    var x = new XMLHttpRequest();
+    var x = new XMLHttpRequest(); xs.push(x);
     x.open('GET', (useAlt ? API_ALT : SERVER) + path + (CID ? '&c=' + CID : ''), true);
     x.timeout = tries === 1 ? tmo[0] : tmo[1];
     x.onload = function () {
+      if (done) return;
       var d = null;
       try { d = JSON.parse(x.responseText); } catch (e) { d = null; }
-      if (x.status === 200 && d) {
-        failStreak = 0;
-        if (altSwitchable && useAlt !== routeAlt) { routeAlt = useAlt; lsSet(ALT_KEY, routeAlt ? String(Date.now()) : '0'); }   // этот маршрут сработал — дальше по нему
-        cb(null, d); return;
-      }
+      if (x.status === 200 && d) { success(useAlt, d); return; }
       if (x.status === 429) { var ra = parseInt(x.getResponseHeader('Retry-After') || '', 10); retry(ra > 0 && ra <= 30 ? ra * 1000 : 0); return; }
-      if (x.status === 400 || x.status === 404) { cb({ fatal: true, status: x.status, reason: d && d.reason || '' }); return; }
+      if (x.status === 400 || x.status === 404) { fatal(x.status, d); return; }
       retry(0);
     };
     x.onerror = function () { retry(0); };
     x.ontimeout = function () { retry(0); };
     x.send();
+    if (tries === 1 && altSwitchable) hedgeT = setTimeout(startHedge, HEDGE_MS);
   }
   attempt();
 }
@@ -1258,7 +1303,7 @@ function layout() {
 function applyAxisSize() {
   plotW = Math.max(10, W - AXW); plotH = Math.max(10, H - AXH); layoutPanes();
   var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-  var em = Math.max(3, Math.round((AXW - 2.4 * rem) / 2 * 10) / 10);                       // отступ кнопок хедера от правого края (они стоят по центру колонки шкалы цены)
+  var em = Math.round(0.4 * rem * 10) / 10;                                                  // отступ кнопок справа от края экрана = левому отступу (--controlGap)
   document.documentElement.style.setProperty('--edgeM', em + 'px');
   var bl = document.getElementById('btnLatest');
   bl.style.right = em + 'px'; bl.style.bottom = ((AXH - 2 * rem) / 2 + 2 * rem + 0.4 * rem) + 'px';                           // >> — в углу, где сходятся шкалы, стандартного размера
@@ -1501,23 +1546,29 @@ function fmtV(v) {
 }
 // Курс валюты котировки к стейблкоину (правило объёма как на плитках Индекса): для кросс-курсов (LTC/BTC) объём показывается в стейблкоине (USDT, USDC, USD),
 // курс — /api/ticker QUOTE/стейбл по цепочке; пока курс неизвестен (или не нашёлся) — как есть, в валюте котировки.
-var QR = null; var SQ = QUOTE; var qrGen = 0; var qrTimer = 0; var STABLE_CHAIN = ['USDT', 'USDC', 'USD'];
+var QR = null; var SQ = QUOTE; var qrGen = 0; var qrTimer = 0; var qrFail = 0; var STABLE_CHAIN = ['USDT', 'USDC', 'USD'];
 function qrReset() {
-  qrGen += 1; clearTimeout(qrTimer); QR = null; SQ = QUOTE;
+  qrGen += 1; qrFail = 0; clearTimeout(qrTimer); QR = null; SQ = QUOTE;
   if (STABLE_Q[QUOTE]) { QR = 1; onQr(); return; }
-  onQr(); qrTry(0, qrGen);
+  onQr(); qrTry(0, qrGen, false);
 }
-function qrTry(i, gen) {
+// Пары QUOTE/стейбл нет на бирже (404 по всей цепочке) — она не появится: больше не пытаемся, объём остаётся в валюте котировки (как на сервере).
+// Повтор (с растущей паузой 15 с → 1 мин → 5 мин) только при временных сбоях: сеть, таймаут, 5xx, 429, не-JSON.
+function qrTry(i, gen, tmp) {
   if (gen !== qrGen) return;
-  if (i >= STABLE_CHAIN.length) { qrTimer = setTimeout(function () { qrTry(0, gen); }, 15000); return; }
+  if (i >= STABLE_CHAIN.length) {
+    if (!tmp) return;
+    var dl = qrFail === 0 ? 15000 : (qrFail === 1 ? 60000 : 300000); qrFail += 1;
+    qrTimer = setTimeout(function () { qrTry(0, gen, false); }, dl); return;
+  }
   var st = STABLE_CHAIN[i]; var x = new XMLHttpRequest(); var done = false;
-  function next() { if (done) return; done = true; qrTry(i + 1, gen); }
+  function next(t) { if (done) return; done = true; qrTry(i + 1, gen, tmp || t); }
   x.open('GET', apiBase() + '/api/ticker?exchange=' + encodeURIComponent(EX) + '&market=spot&base=' + encodeURIComponent(QUOTE) + '&quote=' + st + (CID ? '&c=' + CID : ''), true); x.timeout = 8000;
   x.onload = function () {
     if (gen !== qrGen || done) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
-    if (r && r.price > 0 && isFinite(r.price)) { done = true; QR = r.price; SQ = st; onQr(); qrTimer = setTimeout(function () { qrTry(0, gen); }, 300000); } else next();
+    if (r && r.price > 0 && isFinite(r.price)) { done = true; qrFail = 0; QR = r.price; SQ = st; onQr(); qrTimer = setTimeout(function () { qrTry(0, gen, false); }, 300000); } else next(x.status !== 404);
   };
-  x.onerror = next; x.ontimeout = next; try { x.send(); } catch (e) { next(); }
+  x.onerror = function () { next(true); }; x.ontimeout = function () { next(true); }; try { x.send(); } catch (e) { next(true); }
 }
 function onQr() { try { invalidate(); } catch (e) { /* страница ещё строится */ } }
 function pad2(n) { return n < 10 ? '0' + n : '' + n; }
@@ -1751,8 +1802,15 @@ function priceTicks() {
     for (q = Math.ceil(pMin / st) * st; q <= pMax; q += st) out.push(q);
   } else {
     var e0 = Math.floor(Math.log(pMin) / Math.LN10); var e1 = Math.ceil(Math.log(pMax) / Math.LN10);
-    var mults = pMax / pMin > 1e4 ? [1] : [1, 2, 5];
-    for (var e = e0; e <= e1; e++) for (var k = 0; k < mults.length; k++) { q = Math.pow(10, e) * mults[k]; if (q >= pMin && q <= pMax) out.push(q); }
+    var sets = [[1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8], [1, 2, 3, 5, 7], [1, 2, 5], [1]];   // от частых делений к редким; берём самый частый, где соседние метки не теснятся
+    var best = null;
+    for (var si = 0; si < sets.length; si++) {
+      var cand = []; var mu = sets[si];
+      for (var e = e0; e <= e1; e++) for (var k = 0; k < mu.length; k++) { q = Math.pow(10, e) * mu[k]; if (q >= pMin && q <= pMax) cand.push(q); }
+      var mg = 1e9; for (var j = 1; j < cand.length; j++) { var gp = Math.abs(yOfP(cand[j]) - yOfP(cand[j - 1])); if (gp < mg) mg = gp; }
+      best = cand; if (cand.length >= 2 && mg >= 34) break;
+    }
+    out = best;
   }
   var res = []; var lastY = -1e9;
   for (var i = 0; i < out.length; i++) { var yy = yOfP(out[i]); if (Math.abs(yy - lastY) >= minPx) { res.push(out[i]); lastY = yy; } }
@@ -2182,7 +2240,24 @@ function timeTicks(tL, tRight, pw) {
   var want = minGap * msPerPx;
   var DAYMS = 86400000;
   var t; var d;
-  if (want > 25 * DAYMS) {                                      // месяцы и годы — по календарю
+  if (want > DAYMS && want <= 14 * DAYMS) {                     // дни реже, чем каждый: календарные сетки внутри месяца (1-е всегда есть): пятидневки, недели, декады, 1 и 15
+    var nd = want / DAYMS; var grid = nd <= 5 ? [1, 6, 11, 16, 21, 26] : nd <= 6 ? [1, 7, 14, 21] : nd <= 10 ? [1, 11, 21] : [1, 15];
+    d = new Date(tL); var gy = d.getUTCFullYear(); var gm = d.getUTCMonth(); var gap = 22 * msPerPx; var lastT = -1e18; var lastBold = false;
+    for (var gg = 0; gg < 400; gg++) {
+      for (var gi = 0; gi < grid.length; gi++) {
+        t = Date.UTC(gy, gm, grid[gi]);
+        if (t > tRight) return out;
+        if (t < tL) continue;
+        var isFirst = grid[gi] === 1;
+        if (!isFirst && out.length && t - lastT < gap) continue;
+        if (isFirst && out.length && !out[out.length - 1].bold && t - lastT < gap) out.pop();            // ярлык, тесно прижатый к 1-му числу, уступает ему место
+        out.push({ t: t - TZO, label: dateLabel(t, true), major: true, bold: isFirst, loc: t }); lastT = t; lastBold = isFirst;
+      }
+      gm++; if (gm > 11) { gm = 0; gy++; }
+    }
+    return out;
+  }
+  if (want > 14 * DAYMS) {                                      // месяцы и годы — по календарю
     var months = want > 300 * DAYMS ? 12 : (want > 150 * DAYMS ? 6 : (want > 60 * DAYMS ? 3 : (want > 40 * DAYMS ? 2 : 1)));
     d = new Date(tL); var y = d.getUTCFullYear(); var m = d.getUTCMonth();
     m = Math.floor(m / months) * months;
@@ -2210,29 +2285,6 @@ function timeTicks(tL, tRight, pw) {
     else label = pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
     out.push({ t: t - TZO, label: label, major: st >= DAYMS || midnight, bold: first1, loc: t });
     if (out.length > 200) break;
-  }
-  if (st >= DAYMS) {                                            // 1-е число каждого месяца показываем всегда (жирным); соседние метки ближе минимального зазора уступают место
-    var gapMs = minGap * msPerPx; var firsts = []; var dm = new Date(tL); var fy = dm.getUTCFullYear(); var fm = dm.getUTCMonth();
-    for (var g2 = 0; g2 < 600; g2++) {
-      var t1 = Date.UTC(fy, fm, 1);
-      if (t1 > tRight) break;
-      if (t1 >= tL) firsts.push(t1);
-      fm++; if (fm > 11) { fm = 0; fy++; }
-    }
-    if (firsts.length) {
-      var keep = [];
-      for (i = 0; i < out.length; i++) {
-        var skip = false;
-        if (!out[i].bold) for (var f1 = 0; f1 < firsts.length; f1++) if (Math.abs(out[i].loc - firsts[f1]) < gapMs) { skip = true; break; }
-        if (!skip) keep.push(out[i]);
-      }
-      for (var f2 = 0; f2 < firsts.length; f2++) {
-        var have = false; for (i = 0; i < keep.length; i++) if (keep[i].loc === firsts[f2]) { have = true; break; }
-        if (!have) keep.push({ t: firsts[f2] - TZO, label: dateLabel(firsts[f2], true), major: true, bold: true, loc: firsts[f2] });
-      }
-      keep.sort(function (x, y) { return x.loc - y.loc; });
-      out = keep;
-    }
   }
   return out;
 }
@@ -4734,9 +4786,10 @@ function openShare(mode) {
   };
   var foot = mk('div', 'pfoot shfoot'); var cl = mk('button', 'pb', T('sh_close')); cl.type = 'button'; cl.onclick = closeShare;
   foot.appendChild(cl); p.appendChild(foot);
+  if (p.style.display !== 'flex' && window.mvReset) window.mvReset(p);
   p.style.display = 'flex'; sync();
 }
-function hidePanel() { byId('panel').style.display = 'none'; }
+function hidePanel() { var p = byId('panel'); p.style.display = 'none'; if (window.mvReset) window.mvReset(p); }
 function cancelEdit() {
   if (!ed) return;
   var arr = ed.kind === 'o' ? OBJ : IND; var i = arr.indexOf(ed.draft);
@@ -5459,6 +5512,75 @@ init();
   };
   bn.onclick = function () { location.replace('index-local.html'); };
   try { bo.focus(); } catch (e) { /* ничего */ }
+})();
+</script>
+<script>
+/* Movable dialogs: hold (500 ms) on an EMPTY spot of the dialog -> it follows the pointer; green frame + animated 4-way arrow (mouse cursor hidden). Position is not remembered: window.mvReset(box) on close. */
+(function () {
+  var SEL = '#panel'; var NODRAG = 'input, textarea, select, button, a, label, canvas, .ddl';
+  var HOLD = 500, MARGIN = 48, TOL = 10, GRACE = 100;
+  var st = null, swallow = 0, icon = null, de = document.documentElement;
+  function closest(n, sel) { while (n && n.nodeType === 1) { var f = n.matches || n.webkitMatchesSelector || n.msMatchesSelector; if (f && f.call(n, sel)) return n; n = n.parentNode; } return null; }
+  function getIcon() {
+    if (icon) return icon;
+    icon = document.createElement('div'); icon.className = 'mvIcon'; icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l3 4.2h-1.8v4.6h4.6V9L22 12l-4.2 3v-1.8h-4.6v4.6H15L12 22l-3-4.2h1.8v-4.6H6.2V15L2 12l4.2-3v1.8h4.6V6.2H9z"/></svg>';
+    document.body.appendChild(icon); return icon;
+  }
+  function place(x, y) { var s = getIcon().style; s.webkitTransform = s.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+  function finish() {
+    if (!st) return; clearTimeout(st.timer);
+    if (st.armed) {
+      swallow = Date.now() + 400;
+      st.box.className = st.box.className.replace(/\s*\bmvDragging\b/g, '');
+      de.className = de.className.replace(/\s*\bmvCursor\b/g, '');
+      if (icon) icon.className = 'mvIcon';
+      try { de.releasePointerCapture(st.id); } catch (e) { /* released */ }
+    }
+    st = null;
+  }
+  window.mvReset = function (box) { if (!box) return; var s = box.style; s.webkitTransform = s.transform = ''; box._mx = 0; box._my = 0; };
+  document.addEventListener('pointerdown', function (e) {
+    if (st) finish();
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target; var box = closest(t, SEL);
+    if (!box || closest(t, NODRAG)) return;
+    var r = box.getBoundingClientRect();
+    if (e.clientX > r.left + box.clientLeft + box.clientWidth) return;            // own scrollbar
+    st = { box: box, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: (window.performance && performance.now) ? performance.now() : Date.now(), armed: false, touch: e.pointerType !== 'mouse' };
+    st.timer = setTimeout(function () {
+      if (!st) return; st.armed = true;
+      try { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (x) { /* ok */ }
+      box.className += ' mvDragging';
+      st.bx = box._mx || 0; st.by = box._my || 0;
+      var rr = box.getBoundingClientRect(); st.l0 = rr.left; st.t0r = rr.top; st.w = rr.width;
+      if (!st.touch) de.className += ' mvCursor';
+      getIcon().className = 'mvIcon on'; place(st.x0, st.y0);
+      try { de.setPointerCapture(st.id); } catch (err) { /* ok */ }
+    }, HOLD);
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.armed) {
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - st.t0 < GRACE) return;
+      var ddx = e.clientX - st.x0, ddy = e.clientY - st.y0;
+      if (ddx * ddx + ddy * ddy > TOL * TOL) finish();
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    place(e.clientX, e.clientY);
+    var dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+    var vw = de.clientWidth, vh = de.clientHeight;
+    dx = Math.max(MARGIN - st.w - st.l0, Math.min(vw - MARGIN - st.l0, dx));
+    dy = Math.max(-st.t0r, Math.min(vh - MARGIN - st.t0r, dy));
+    st.box._mx = st.bx + dx; st.box._my = st.by + dy;
+    var v = 'translate(' + st.box._mx + 'px,' + st.box._my + 'px)'; st.box.style.webkitTransform = st.box.style.transform = v;
+  }, true);
+  document.addEventListener('pointerup', finish, true);
+  document.addEventListener('pointercancel', finish, true);
+  document.addEventListener('touchmove', function (e) { if (st && st.armed && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  document.addEventListener('click', function (e) { if (Date.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 </script>
 </body>

@@ -149,7 +149,8 @@
   html, body { margin: 0; padding: 0; height: 100%; background: #000; color: #ddd; overflow: hidden;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
   button { font-family: inherit; cursor: pointer; }
-  #app { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; background: #000; }
+  html { overflow-x: auto; overflow-y: hidden; } body { overflow: visible; }                               /* уже минимальной плитки (300 px) + боковых отступов страница не сжимается: двигается весь экран */
+  #app { position: absolute; left: 0; top: 0; right: 0; bottom: 0; min-width: calc(300px + 2 * var(--controlGap)); display: flex; flex-direction: column; background: #000; }
   :root { --controlGap: 0.4rem; --iconW: 2.4rem; --tileGap: 1.2rem; }   /* стандартные размеры как в index.html и chart.html: кнопка 2rem, значок 2.4rem, зазор 0.4rem */
   #bar { flex: 0 0 auto; position: relative; z-index: 60; padding: var(--controlGap) var(--controlGap) 0; }
   .brow { display: flex; align-items: center; gap: var(--controlGap); min-width: 0; }
@@ -243,11 +244,8 @@
   .phd.two .grp { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.3rem; }
   .pcv { position: relative; flex: 1 1 auto; min-height: 0; }
   .pcv canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-  .scr { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: #3a4048 transparent; }
+  .scr { position: absolute; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: auto; }
   .scr > div { width: 1px; }
-  .scr::-webkit-scrollbar { width: 6px; }
-  .scr::-webkit-scrollbar-thumb { background: #3a4048; border-radius: 3px; }
-  .scr::-webkit-scrollbar-track { background: transparent; }
   .pcv canvas.ni { pointer-events: none; }
   .pcv canvas.dv { touch-action: pan-y; cursor: crosshair; }
   .pcv .fab { position: absolute; display: none; z-index: 5; width: 2.4rem; height: 2rem; padding: 0; background: rgba(26,26,29,.96); border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; line-height: 1; }
@@ -319,6 +317,23 @@
   .hdrWide #appLogo { margin-left: auto; }
   .hdrWide #r1 { margin-left: 0; }
   #svcBox .menuList { left: auto; right: 0; }
+  /* Unified thin ash-grey scrollbar (same as in Index): 6 px, desktop and touch.
+     Zero specificity (*): any element with its own scrollbar rules keeps them. */
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-thumb { background: #3a4048; border-radius: 3px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-corner { background: transparent; }
+  /* Firefox only (no ::-webkit-scrollbar): the same look through the standard properties (in new Chrome they would override ::-webkit-scrollbar and make it thicker). */
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: #3a4048 transparent; }
+  }
+  /* Movable dialogs: 4-way arrow at the pointer, cursor hidden, bright green frame while held */
+  .mvIcon { position: fixed; left: 0; top: 0; width: 2.4rem; height: 2.4rem; margin: -1.2rem 0 0 -1.2rem; color: #7fd9a5; pointer-events: none; z-index: 100000; display: none; }
+  .mvIcon.on { display: block; }
+  .mvIcon svg { display: block; width: 100%; height: 100%; overflow: visible; animation: mvPulse 0.75s ease-in-out infinite; }
+  @keyframes mvPulse { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.14); } }
+  html.mvCursor, html.mvCursor * { cursor: none !important; }
+  .mvDragging { border-color: #4a9d6e !important; box-shadow: inset 0 0 0 2px #4a9d6e !important; }
 </style>
 
 <div id="stepList" class="menuList"></div>
@@ -391,7 +406,7 @@
       <div id="r2"><button id="multi" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="miter" aria-hidden="true"><rect x="4.5" y="8.5" width="11" height="11"></rect><path d="M8.5 8.5V4.5h11v11h-4"></path></svg></button><button id="btnRefresh" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(-0.6 0.3)"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></g></svg></button></div>
     </div>
   </div>
-  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-11-24 04:21</div></div>
+  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-11-29 06:37</div></div>
 </div>
 
 <!--SEO-BODY:BEGIN (rewritten by book-server; visually hidden text for screen readers and crawlers)-->
@@ -459,7 +474,7 @@ var I18N = {
   th: { ago: 'ที่แล้ว', back: 'กลับหน้าหลัก', chart: 'กราฟของคู่นี้', pick: 'เลือกคู่และตลาดซื้อขาย', refresh: 'รีเฟรช', multi: 'แสดงหลายแท็บพร้อมกัน', loading: 'กำลังโหลด…', offline: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', busy: 'เซิร์ฟเวอร์ไม่ว่าง ลองใหม่อีกครั้งใน 1 นาที', nodata: 'ไม่มีสมุดคำสั่งซื้อขายสำหรับคู่นี้', rate: 'คำขอมากเกินไป โปรดรอสักครู่' },
   ha: { ago: 'da suka wuce', back: 'Koma babban shafi', chart: 'Zanen wannan biyu', pick: 'Zaɓi biyu da musayar', refresh: 'Sabunta', multi: 'Nuna shafuka da yawa a lokaci guda', loading: 'Ana lodawa…', offline: 'Babu haɗi da uwar garken', busy: 'Uwar garken tana aiki sosai, sake gwadawa bayan minti ɗaya', nodata: 'Babu littafin oda ga wannan biyu', rate: 'Buƙatu da yawa, jira kaɗan' }
 };
-var MIN_TILE = 300; var MAX_TILE = 400; var MAX_COLS = 3;                        // как в index.html (updateListColumns): плитка 300…400 px
+var MIN_TILE = 300; var MAX_TILE = 400; var MAX_COLS = 3; var SIDE_NORM = 2; var SIDE_NARROW = 0.4;                        // как в index.html (updateListColumns): плитка 300…400 px
 var LONG_PRESS_MS = 500; var DBL_MS = 350;                                      // как в index.html: перетаскивание — после зажима или двойного касания
 
 function byId(id) { return document.getElementById(id); }
@@ -523,23 +538,29 @@ function volUnit() { return volBase ? BASE : volStable() ? SQ : QUOTE; }
 function vol(price, qty) { return volBase ? qty : volStable() ? price * qty * (QR || 1) : price * qty; }
 // Курс валюты котировки к стейблкоину (правило объёма как на плитках Индекса): для кросс-курсов (LTC/BTC) объём показывается в стейблкоине (USDT, USDC, USD),
 // курс — /api/ticker QUOTE/стейбл по цепочке; пока курс неизвестен (или не нашёлся) — как есть, в валюте котировки.
-var QR = null; var SQ = QUOTE; var qrGen = 0; var qrTimer = 0; var STABLE_CHAIN = ['USDT', 'USDC', 'USD'];
+var QR = null; var SQ = QUOTE; var qrGen = 0; var qrTimer = 0; var qrFail = 0; var STABLE_CHAIN = ['USDT', 'USDC', 'USD'];
 function qrReset() {
-  qrGen += 1; clearTimeout(qrTimer); QR = null; SQ = QUOTE;
+  qrGen += 1; qrFail = 0; clearTimeout(qrTimer); QR = null; SQ = QUOTE;
   if (STABLE_Q[QUOTE]) { QR = 1; onQr(); return; }
-  onQr(); qrTry(0, qrGen);
+  onQr(); qrTry(0, qrGen, false);
 }
-function qrTry(i, gen) {
+// Пары QUOTE/стейбл нет на бирже (404 по всей цепочке) — она не появится: больше не пытаемся, объём остаётся в валюте котировки (как на сервере).
+// Повтор (с растущей паузой 15 с → 1 мин → 5 мин) только при временных сбоях: сеть, таймаут, 5xx, 429, не-JSON.
+function qrTry(i, gen, tmp) {
   if (gen !== qrGen) return;
-  if (i >= STABLE_CHAIN.length) { qrTimer = setTimeout(function () { qrTry(0, gen); }, 15000); return; }
+  if (i >= STABLE_CHAIN.length) {
+    if (!tmp) return;
+    var dl = qrFail === 0 ? 15000 : (qrFail === 1 ? 60000 : 300000); qrFail += 1;
+    qrTimer = setTimeout(function () { qrTry(0, gen, false); }, dl); return;
+  }
   var st = STABLE_CHAIN[i]; var x = new XMLHttpRequest(); var done = false;
-  function next() { if (done) return; done = true; qrTry(i + 1, gen); }
+  function next(t) { if (done) return; done = true; qrTry(i + 1, gen, tmp || t); }
   x.open('GET', apiBase() + '/api/ticker?exchange=' + encodeURIComponent(EX) + '&market=spot&base=' + encodeURIComponent(QUOTE) + '&quote=' + st + (CID ? '&c=' + CID : ''), true); x.timeout = 8000;
   x.onload = function () {
     if (gen !== qrGen || done) return; var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
-    if (r && r.price > 0 && isFinite(r.price)) { done = true; QR = r.price; SQ = st; onQr(); qrTimer = setTimeout(function () { qrTry(0, gen); }, 300000); } else next();
+    if (r && r.price > 0 && isFinite(r.price)) { done = true; qrFail = 0; QR = r.price; SQ = st; onQr(); qrTimer = setTimeout(function () { qrTry(0, gen, false); }, 300000); } else next(x.status !== 404);
   };
-  x.onerror = next; x.ontimeout = next; try { x.send(); } catch (e) { next(); }
+  x.onerror = function () { next(true); }; x.ontimeout = function () { next(true); }; try { x.send(); } catch (e) { next(true); }
 }
 function onQr() { try { updateBtns(); updatePv(); draw(); } catch (e) { /* страница ещё строится */ } }
 function fmtV(v, fmtUnit) {
@@ -746,12 +767,31 @@ function feedPoll() {
   if (document.hidden) { feedLater(2000); return; }
   var gen = Feed.gen; var asked = reqIdx(); var tries = 0; var startAlt = routeAlt; var delays = [300, 2000]; var maxTries = Feed.cyc >= 2 ? 1 : 3;   // после двух неудачных циклов — по одной попытке, маршруты чередуются
   function alive() { return gen === Feed.gen; }
+  // Страхующий запрос для плохой мобильной связи (как в index.html и chart.html): если первая попытка не закончилась за 1,5 с, параллельно,
+  // НЕ отменяя её, уходит такой же запрос по другому маршруту; побеждает первый целый ответ, остальные отменяются.
+  var won = false; var hedgeT = 0; var xsAll = [];
+  function wonNow() { won = true; clearTimeout(hedgeT); for (var i = 0; i < xsAll.length; i++) { try { xsAll[i].abort(); } catch (e) { /* уже завершён */ } } }
+  function startHedge(firstAlt) {
+    if (won || !alive()) return;
+    var hAlt = !firstAlt; var h = new XMLHttpRequest(); xsAll.push(h);
+    h.open('GET', feedUrl(hAlt), true); h.timeout = 10000;
+    h.onload = function () {
+      if (won || !alive()) return;
+      var r = null; try { r = JSON.parse(h.responseText); } catch (e) { r = null; }
+      if (!r) return;
+      wonNow();
+      if (altSwitchable && hAlt !== routeAlt) { routeAlt = hAlt; lsSet(ALT_KEY, routeAlt ? String(Date.now()) : '0'); }   // этот маршрут сработал — дальше по нему
+      got(r);
+    };
+    try { h.send(); } catch (e) { /* основная цепочка продолжает */ }
+  }
   function attempt() {
+    if (won) return;
     tries += 1;
     var useAlt = altSwitchable ? ((tries + (maxTries === 1 ? Feed.cyc : 0)) % 2 === 1 ? startAlt : !startAlt) : false;
-    var x = new XMLHttpRequest(); var settled = false; Feed.x = x;
+    var x = new XMLHttpRequest(); var settled = false; Feed.x = x; xsAll.push(x);
     function bad() {
-      if (settled) return; settled = true; if (!alive()) return;
+      if (settled) return; settled = true; if (!alive() || won) return;
       if (tries < maxTries) { Feed.timer = setTimeout(attempt, delays[tries - 1]); return; }
       feedFail('net'); feedLater(backoffMs());
     }
@@ -761,12 +801,14 @@ function feedPoll() {
       if (settled) return;
       var r = null; try { r = JSON.parse(x.responseText); } catch (e) { r = null; }
       if (!r) { bad(); return; }
-      settled = true; if (!alive()) return;
+      settled = true; if (!alive() || won) return;
+      wonNow();
       if (altSwitchable && useAlt !== routeAlt) { routeAlt = useAlt; lsSet(ALT_KEY, routeAlt ? String(Date.now()) : '0'); }   // этот маршрут сработал — дальше по нему
       got(r);
     };
     x.onerror = bad; x.ontimeout = bad;
-    try { x.send(); } catch (e) { bad(); }
+    try { x.send(); } catch (e) { bad(); return; }
+    if (tries === 1 && altSwitchable) hedgeT = setTimeout(function () { startHedge(useAlt); }, 1500);
   }
   function got(r) {
     if (!r.ok) { feedFail(r.reason === 'loading' ? 'loading' : r.reason === 'busy' ? 'busy' : r.reason === 'no_data' || r.reason === 'unsupported' ? 'nodata' : 'rate'); feedLater(r.reason === 'loading' ? 1500 : r.reason === 'rate' ? 15000 : 5000); return; }
@@ -1904,10 +1946,20 @@ function layout() {
   }
   if (multi) {
     var root = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16; var gap = 1.2 * root;
-    var avail = byId('stage').clientWidth - 2 * 0.4 * root; var cols = Math.max(1, Math.min(MAX_COLS, ks.length, Math.floor((avail + gap) / (MIN_TILE + gap))));
-    var tw = Math.min(MAX_TILE, Math.floor((avail - gap * (cols - 1)) / cols));
-        grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + tw + 'px)';
-  } else grid.style.gridTemplateColumns = '';
+    var vwPrev = -1;
+    for (var pass = 0; pass < 3; pass++) {                                                                          // раскладка меняет высоту и может включить/выключить полосу прокрутки (меняя ширину) — пересчитываем до устойчивого результата
+      var vw = byId('stage').clientWidth; if (vw === vwPrev) break; vwPrev = vw;
+      var colsW = Math.max(1, Math.min(MAX_COLS, Math.floor((vw - 2 * SIDE_NORM * root + gap) / (MIN_TILE + gap))));   // как в Индексе: число колонок по ширине экрана (от обычных, не суженных полей — иначе на границе будет «дребезг»), не по числу открытых плиток
+      var mg = (colsW <= 1 ? SIDE_NARROW : SIDE_NORM) * root;                                                       // боковое поле: узкое при одной колонке, обычное при двух и больше
+      var avail = vw - 2 * mg; var cols = Math.max(1, Math.min(colsW, ks.length));
+      var tw = Math.floor((avail - gap * (cols - 1)) / cols); if (colsW > 1 && tw > MAX_TILE) tw = MAX_TILE;      // одна колонка (ширина экрана не даёт двух) — плитка во всю ширину, как в Индексе; иначе до 400 px
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + tw + 'px)';
+      var twW = Math.floor((avail - gap * (colsW - 1)) / colsW); if (colsW > 1 && twW > MAX_TILE) twW = MAX_TILE;     // ширина «полного ряда» — по ней боковые зазоры верхнего меню: от числа открытых плиток не зависят
+      var offL = Math.max(0.4 * root, Math.round((vw - (colsW * twW + gap * (colsW - 1))) / 2 * 10) / 10);
+      var sbw = Math.max(0, byId('bar').clientWidth - byId('stage').clientWidth);
+      byId('bar').style.paddingLeft = offL + 'px'; byId('bar').style.paddingRight = (offL + sbw) + 'px';
+    }
+  } else { grid.style.gridTemplateColumns = ''; byId('bar').style.paddingLeft = ''; byId('bar').style.paddingRight = ''; }
   draw();
 }
 function probeBtn(grp) {                                                        // кнопка Probe (Глубина): открывает меню настроек замера
@@ -2361,6 +2413,75 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   };
   bn.onclick = function () { location.replace('index-local.html'); };
   try { bo.focus(); } catch (e) { /* ничего */ }
+})();
+</script>
+<script>
+/* Movable dialogs: hold (500 ms) on an EMPTY spot of the dialog -> it follows the pointer; green frame + animated 4-way arrow (mouse cursor hidden). Position is not remembered: window.mvReset(box) on close. */
+(function () {
+  var SEL = '#prm'; var NODRAG = 'input, textarea, select, button, a, label';
+  var HOLD = 500, MARGIN = 48, TOL = 10, GRACE = 100;
+  var st = null, swallow = 0, icon = null, de = document.documentElement;
+  function closest(n, sel) { while (n && n.nodeType === 1) { var f = n.matches || n.webkitMatchesSelector || n.msMatchesSelector; if (f && f.call(n, sel)) return n; n = n.parentNode; } return null; }
+  function getIcon() {
+    if (icon) return icon;
+    icon = document.createElement('div'); icon.className = 'mvIcon'; icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2l3 4.2h-1.8v4.6h4.6V9L22 12l-4.2 3v-1.8h-4.6v4.6H15L12 22l-3-4.2h1.8v-4.6H6.2V15L2 12l4.2-3v1.8h4.6V6.2H9z"/></svg>';
+    document.body.appendChild(icon); return icon;
+  }
+  function place(x, y) { var s = getIcon().style; s.webkitTransform = s.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+  function finish() {
+    if (!st) return; clearTimeout(st.timer);
+    if (st.armed) {
+      swallow = Date.now() + 400;
+      st.box.className = st.box.className.replace(/\s*\bmvDragging\b/g, '');
+      de.className = de.className.replace(/\s*\bmvCursor\b/g, '');
+      if (icon) icon.className = 'mvIcon';
+      try { de.releasePointerCapture(st.id); } catch (e) { /* released */ }
+    }
+    st = null;
+  }
+  window.mvReset = function (box) { if (!box) return; var s = box.style; s.webkitTransform = s.transform = ''; box._mx = 0; box._my = 0; };
+  document.addEventListener('pointerdown', function (e) {
+    if (st) finish();
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var t = e.target; var box = closest(t, SEL);
+    if (!box || closest(t, NODRAG)) return;
+    var r = box.getBoundingClientRect();
+    if (e.clientX > r.left + box.clientLeft + box.clientWidth) return;            // own scrollbar
+    st = { box: box, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: (window.performance && performance.now) ? performance.now() : Date.now(), armed: false, touch: e.pointerType !== 'mouse' };
+    st.timer = setTimeout(function () {
+      if (!st) return; st.armed = true;
+      try { var sel = window.getSelection && window.getSelection(); if (sel && sel.removeAllRanges) sel.removeAllRanges(); } catch (x) { /* ok */ }
+      box.className += ' mvDragging';
+      st.bx = box._mx || 0; st.by = box._my || 0;
+      var rr = box.getBoundingClientRect(); st.l0 = rr.left; st.t0r = rr.top; st.w = rr.width;
+      if (!st.touch) de.className += ' mvCursor';
+      getIcon().className = 'mvIcon on'; place(st.x0, st.y0);
+      try { de.setPointerCapture(st.id); } catch (err) { /* ok */ }
+    }, HOLD);
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.armed) {
+      var now = (window.performance && performance.now) ? performance.now() : Date.now();
+      if (now - st.t0 < GRACE) return;
+      var ddx = e.clientX - st.x0, ddy = e.clientY - st.y0;
+      if (ddx * ddx + ddy * ddy > TOL * TOL) finish();
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    place(e.clientX, e.clientY);
+    var dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+    var vw = de.clientWidth, vh = de.clientHeight;
+    dx = Math.max(MARGIN - st.w - st.l0, Math.min(vw - MARGIN - st.l0, dx));
+    dy = Math.max(-st.t0r, Math.min(vh - MARGIN - st.t0r, dy));
+    st.box._mx = st.bx + dx; st.box._my = st.by + dy;
+    var v = 'translate(' + st.box._mx + 'px,' + st.box._my + 'px)'; st.box.style.webkitTransform = st.box.style.transform = v;
+  }, true);
+  document.addEventListener('pointerup', finish, true);
+  document.addEventListener('pointercancel', finish, true);
+  document.addEventListener('touchmove', function (e) { if (st && st.armed && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  document.addEventListener('click', function (e) { if (Date.now() < swallow) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 </script>
 </body>

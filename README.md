@@ -20,14 +20,14 @@ The files link to each other by relative names, so keep them in one folder.
 ## How to use it
 
 * **On a computer:** download the three files into one folder and open `index-local.html` in a browser.
-* **On Android:** put them into one folder (for example Downloads) and open `index-local.html` with Chrome.
+* **On Android:** put them into one folder (for example Downloads) and open `index-local.html` in any browser, for example Chrome.
 * **From a web server:** any static hosting works; nothing is needed on the server side.
 
 Works in browsers as old as Windows 7 / Android 7 era Chrome, and in current ones. Notes, watchlists and chart markup are stored in your browser only (`localStorage`).
 
 ## Where the data comes from
 
-Prices, candles, order books and trades are requested from the public API of `www.exchengine.com` (read-only market data collected from the exchanges). The API has per-client rate limits, so please be gentle with it. It is provided as is, without any guarantee of availability. This repository does not contain the server side.
+Prices, candles, order books and trades come from the public API of `www.exchengine.com` (read-only market data collected from the exchanges). It is free, needs no sign-up and no API key. The limits are set for people, with plenty of room: you can keep several live charts and order books open at once, on several devices. Only automated bulk downloading gets throttled. The service is provided as is. This repository does not contain the server side.
 
 ## Differences from the online version
 
@@ -59,7 +59,7 @@ These files are generated from the live site's files. Everything that cannot wor
 Found a bug, have an idea, or something looks odd on your device? Please open an [issue](../../issues) or start a [discussion](../../discussions): browser, OS and a screenshot help a lot.
 The files are regenerated from the live site, so a fix is made there and then appears here in the next update.
 
-Building something on top of this, or need more from the data API than the shared limits allow (higher limits, stored history, order-book snapshots)? Write to collab@exchengine.com, we are glad to collaborate.
+Building something on top of this (a bot, a research project, a service of your own), or want heavier access such as stored history and order-book snapshots? Write to collab@exchengine.com: tell us what you are making and we will find a way to help.
 
 ## License
 
