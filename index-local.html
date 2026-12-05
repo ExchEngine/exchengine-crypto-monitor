@@ -1336,7 +1336,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
        grid-template-columns below is only a CSS fallback in case JS somehow
        fails to run in time: the real number and width of the columns are
        always overridden in JS, in updateListColumns() (TILE_MIN_PX /
-       TILE_MAX_PX / MAX_COLUMNS are set there too, and they are the source of
+       TILE_MAX_PX are set there too, and they are the source of
        truth for tile sizes, not the values here). */
     display: inline-grid;
     grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
@@ -1604,8 +1604,9 @@ if (window.__pick) document.documentElement.className += ' pickMode';
   .price sub { font-size: 0.65em; opacity: 0.85; }
   .price.err { color: #ff4a33; font-size: 0.9rem; }
   /* Price direction: the same colours that are already accepted for bid/ask throughout the project */
-  .up { color: #26a65b; }
-  .down { color: #ff4a33; }
+  /* growth/fall colours come from Settings → Price marker (pmUp/pmDown), see pmApplyVars(); the fallbacks are the defaults */
+  .up { color: var(--pmUp, #26a65b); }
+  .down { color: var(--pmDown, #ff4a33); }
   .flat { color: #ccc; }
   .na { color: rgb(127, 127, 127); }
   /* .price.stale comes AFTER .up/.down/.flat/.na and must win if
@@ -1896,7 +1897,11 @@ if (window.__pick) document.documentElement.className += ' pickMode';
      (the active modal button colour) over the whole tile height. left/width are set by JS (layoutBookZones). */
   .bookBand { position: absolute; top: 0; bottom: 0; display: none; pointer-events: none; background: #24242a; }
   .bookBand.on { display: block; }
-  .row.selected .bookBand { display: none; }
+  .row .pairName, .row .exchangeTag, .row .price { position: relative; z-index: 1; } /* the text may run over the band (it never hides under it) */
+  /* Zone marks: chart icon at the top right of the left zone, book icon at the top right of the middle (lighter) zone; left is set by JS (layoutBookZones / positionSchemaBand). */
+  .zoneIcon { position: absolute; top: 3px; width: 0.8rem; height: 0.8rem; display: none; pointer-events: none; color: #5d636d; z-index: 0; }
+  .zoneIcon.on { display: block; }
+  .zoneIcon svg { display: block; width: 100%; height: 100%; }
   /* The swap target of a drag (.dragSwapTarget, tinted #1e2620) keeps the same two-tone look: the book zone is the same step lighter than the tile (as #24242a over #16161a). */
   .row.dragSwapTarget .bookBand { background: #2c3430; }
   /* The pictogram is a sad smiley (a circle + eyes + a smile arc turned
@@ -2238,9 +2243,16 @@ if (window.__pick) document.documentElement.className += ' pickMode';
      the block and cannot be clipped by an ancestor scroll container
      (#tabStrip with overflow-x: auto), unlike outline, which was clipped at
      the top/left edge on the first/held tab. */
-  .tabBtn.selected, .row.selected {
+  .tabBtn.selected {
     box-shadow: inset 0 0 0 2px #4a9d6e;
   }
+  /* The tile frame is drawn by an overlay above all the content (the light book band and the zone marks must not break it); the name badge stays above it,
+     as before, and cuts the frame at the top edge. */
+  .row.selected::after {
+    content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 9px;
+    box-shadow: inset 0 0 0 2px #4a9d6e; pointer-events: none; z-index: 2;
+  }
+  .row.selected .pairFrameName { z-index: 3; }
   /* Drag-and-drop of tiles/tabs for reordering: the swap model (see the
      startDragReorder / updateDropTarget / endDragReorder module in the
      script). The original is temporarily removed from the DOM entirely (not
@@ -2306,7 +2318,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
      vertical centre is matched to the smiley centre in startDragReorder. */
   .dragMoveIcon {
     position: absolute;
-    left: 50%;
+    left: var(--midC, 50%); /* same centre as the smiley (.noConnIcon), i.e. the middle of the book band */
     transform: translateX(-50%);
     top: 1rem; /* fallback; set from .noConnIcon in startDragReorder */
     width: 2.4rem;
@@ -6565,7 +6577,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
 <div class="infoPanelLegalHeader"><div class="infoPanelTitle">Exchange Engine That Never Stops</div></div>
 <div class="docFooter docFooterLinks"><a class="docFooterLink" href="https://www.exchengine.com/about.html">About Us</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/contacts.html">Contacts</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/disclaimer.html">Disclaimer</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/privacy.html">Privacy Policy</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/terms.html">Terms of Service</a></div>
 <div class="infoPanelLegalCopy"><img class="legalCopyLogo" loading="lazy" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins">ExchEngine © 2005–2026. Released under the MIT License.</div>
-<div class="infoPanelBld">2026-11-29 06:27</div>
+<div class="infoPanelBld">2026-12-04 12:31</div>
 </section>
 </div>
 </div>
@@ -7588,7 +7600,7 @@ const I18N = {
     helpTabActive: "Активный список наблюдения. Принадлежащие ему заметки отображены ниже.\n=> {дваклика}, чтобы перейти в режим редактирования.\n=> Зажмите и тащите, чтобы изменить местоположение среди других вкладок.",
     helpTabInactive: "Неактивный список наблюдения.\n=> {клик}, чтобы сделать его активным. Тогда принадлежащие ему заметки отобразятся ниже.\n=> {дваклика}, чтобы перейти в режим редактирования.\n=> Зажмите и тащите, чтобы изменить местоположение среди других вкладок.",
     helpTabAdd: "Нажмите, чтобы добавить новую вкладку для нового списка наблюдения.\nЕё впоследствии можно будет переименовать, изменить содержимое, удалить.",
-    helpTile: "На плитке отображены основные параметры и торговые данные по вашей заметке. Подробнее смотрите в разделе «Схема размещения данных» ниже.\n=> {клик} по левой части плитки, чтобы открыть для этой валютной пары большой график с аналитическими инструментами.\n=> {клик} по средней части плитки (более светлый фон), чтобы открыть для этой валютной пары книгу ордеров, сделок, диаграмму глубины.\n=> {клик} по мини-графику, чтобы изменить период. Все торговые данные и цвета отображаются применительно именно к выбранному периоду. Булавка фиксирует ныне выбранный период, пока её не снимут.\n=> {дваклика}, чтобы перейти в режим редактирования.\n=> Зажмите и тащите, чтобы изменить местоположение этой плитки среди других плиток.",
+    helpTile: "На плитке отображены основные параметры и торговые данные по вашей заметке. Подробнее смотрите в разделе «Схема размещения данных» ниже.\n=> {клик} по левой части плитки (область со значком {график}), чтобы открыть для этой валютной пары большой график с аналитическими инструментами.\n=> {клик} по средней части плитки (более светлый фон, область со значком {книга}), чтобы открыть для этой валютной пары книгу ордеров, сделок, диаграмму глубины.\n=> {клик} по мини-графику, чтобы изменить период. Все торговые данные и цвета отображаются применительно именно к выбранному периоду. Булавка фиксирует ныне выбранный период, пока её не снимут.\n=> {дваклика}, чтобы перейти в режим редактирования.\n=> Зажмите и тащите, чтобы изменить местоположение этой плитки среди других плиток.",
     helpWelcome: "Добро пожаловать!\nВ этом разделе описаны основные принципы и подходы, положенные в основу этого сервиса.\nСервис нового типа! Возможно, впоследствии из этого возникнет и разовьётся новое направление онлайн-сервисов. 🙂\nНажмите {Х}, чтобы свернуть под кнопку, а появившуюся кнопку — чтобы развернуть.",
     helpSchema: "Схема размещения данных:\n=> отображение на плитке основных параметров и торговых данных по вашей заметке,\n=> структура, термины и свойства.\nНажмите {Х}, чтобы свернуть под кнопку, а появившуюся кнопку — чтобы развернуть.",
     helpLegal: "Раздел содержит ссылки на правовую информацию, контакты и копирайт.\nНажмите {Х}, чтобы свернуть под кнопку, а появившуюся кнопку — чтобы развернуть.",
@@ -7645,9 +7657,9 @@ const I18N = {
     schemaLine2: 'Количество заметок и списков наблюдения неограничено.',
     schemaLine3: 'Заметки отображаются на плитках, списки наблюдения — на вкладках.',
     schemaLine4: 'Им всегда можно изменять любые параметры, копировать, перемещать, удалять — подобно файлам и папкам.',
-    schemaLine5: '{клик} по левой половине плитки, чтобы открыть для этой валютной пары большой график с аналитическими инструментами (различные виды разметки, Фибоначчи, Эллиотт, индикаторы, осцилляторы и пр.).',
+    schemaLine5: '{клик} по левой половине плитки (область со значком {график}), чтобы открыть для этой валютной пары большой график с аналитическими инструментами (различные виды разметки, Фибоначчи, Эллиотт, индикаторы, осцилляторы и пр.).',
     schemaLine6: 'Мы не ограничиваем количество больших графиков для каждой плитки, как и количество различных аналитических инструментов на любом из них. Также Вы можете неограниченно создавать пользовательские инструменты, импортировать и экспортировать наборы аналитики.',
-    schemaLineMid: '{клик} по средней части плитки (более светлый фон), чтобы открыть для этой валютной пары книгу ордеров, сделок, диаграмму глубины.',
+    schemaLineMid: '{клик} по средней части плитки (более светлый фон, область со значком {книга}), чтобы открыть для этой валютной пары книгу ордеров, сделок, диаграмму глубины.',
     schemaLine7: 'Книга ордеров, сделок, диаграмма глубины предоставлены в полном объеме, который возможно получить от биржи в реальном времени.',
     pmType: 'Тип',
     pmColour: 'Цвет',
@@ -7845,7 +7857,7 @@ const I18N = {
     helpTabActive: "The active watchlist. The notes that belong to it are shown below.\n=> {dblclick} to switch to edit mode.\n=> Long-press and drag to change its position among the other tabs.",
     helpTabInactive: "An inactive watchlist.\n=> {click} to make it active. The notes that belong to it will then be shown below.\n=> {dblclick} to switch to edit mode.\n=> Long-press and drag to change its position among the other tabs.",
     helpTabAdd: "Press to add a new tab for a new watchlist.\nYou will be able to rename it, change its contents, or delete it later.",
-    helpTile: "The tile shows the main parameters and trading data of your note. For details, see the \"Data layout diagram\" section below.\n=> {click} the left part of the tile to open a large chart with analytical tools for this currency pair.\n=> {click} the middle part of the tile (the slightly lighter background) to open the order book, the trade list, and the depth chart for this currency pair.\n=> {click} the mini chart to change the period. All trading data and colours are shown for the selected period. The pin locks the currently selected period until you unpin it.\n=> {dblclick} to switch to edit mode.\n=> Long-press and drag to change the position of this tile among the other tiles.",
+    helpTile: "The tile shows the main parameters and trading data of your note. For details, see the \"Data layout diagram\" section below.\n=> {click} the left part of the tile (area marked with {chart}) to open a large chart with analytical tools for this currency pair.\n=> {click} the middle part of the tile (the slightly lighter background, area marked with {book}) to open the order book, the trade list, and the depth chart for this currency pair.\n=> {click} the mini chart to change the period. All trading data and colours are shown for the selected period. The pin locks the currently selected period until you unpin it.\n=> {dblclick} to switch to edit mode.\n=> Long-press and drag to change the position of this tile among the other tiles.",
     helpWelcome: "Welcome!\nThis section describes the main principles and approaches behind this service.\nA new type of service! Perhaps a new direction of online services will later grow out of it. 🙂\nPress {X} to collapse it into a button, and press the button that appears to expand it again.",
     helpSchema: "Data layout diagram:\n=> how the main parameters and trading data of your note are shown on a tile,\n=> structure, terms, and properties.\nPress {X} to collapse it into a button, and press the button that appears to expand it again.",
     helpLegal: "This section contains links to legal information, contacts, and the copyright notice.\nPress {X} to collapse it into a button, and press the button that appears to expand it again.",
@@ -7902,9 +7914,9 @@ const I18N = {
     schemaLine2: 'The number of notes and watchlists is unlimited.',
     schemaLine3: 'Notes are shown on tiles, watchlists \u2014 on tabs.',
     schemaLine4: 'You may always modify any of their parameters, copy, move, or delete them \u2014 just like files and folders.',
-    schemaLine5: '{click} the left half of a tile to open a large chart with analytical tools for this currency pair (various drawing markups, Fibonacci, Elliott, indicators, oscillators, etc.).',
+    schemaLine5: '{click} the left half of a tile (area marked with {chart}) to open a large chart with analytical tools for this currency pair (various drawing markups, Fibonacci, Elliott, indicators, oscillators, etc.).',
     schemaLine6: 'We do not limit the number of large charts for each tile, nor the number of analytical tools on any of them. You can also create an unlimited number of custom tools, and import and export analytics sets.',
-    schemaLineMid: '{click} the middle part of a tile (the slightly lighter background) to open the order book, the trade list, and the depth chart for this currency pair.',
+    schemaLineMid: '{click} the middle part of a tile (slightly lighter background, area marked with {book}) to open the order book, the trade list, and the depth chart for this currency pair.',
     schemaLine7: 'The order book, the trade list, and the depth chart are provided in the full volume available from the exchange in real time.',
     pmType: 'Type',
     pmColour: 'Colour',
@@ -8024,9 +8036,9 @@ const I18N = {
     schemaLine2: '笔记和观察列表的数量不限。',
     schemaLine3: '笔记显示在卡片上，观察列表显示在标签页上。',
     schemaLine4: '您可以随时修改它们的任何参数，也可以复制、移动或删除——就像文件和文件夹一样。',
-    schemaLine5: '{click}卡片左半部分，即可为该币对打开带分析工具的大图表（各种标记绘图、斐波那契、艾略特、指标、振荡器等）。',
+    schemaLine5: '{click}卡片左半部分（标有{chart}的区域），即可为该币对打开带分析工具的大图表（各种标记绘图、斐波那契、艾略特、指标、振荡器等）。',
     schemaLine6: '我们不限制每张卡片可打开的大图表数量，也不限制其上分析工具的数量。您还可以无限创建自定义工具，并导入、导出分析方案。',
-    schemaLineMid: '{click}卡片中间部分（背景稍浅），可打开该币对的订单簿、成交记录和深度图。',
+    schemaLineMid: '{click}卡片中间部分（背景稍浅，标有{book}的区域），可打开该币对的订单簿、成交记录和深度图。',
     schemaLine7: '订单簿、成交记录和深度图将提供交易所实时所能提供的全部数据。',
     schemaClosing: '我们力求让界面尽可能灵活、方便。',
     sloganBottom: '加密货币行情',
@@ -8158,7 +8170,7 @@ const I18N = {
     helpTabActive: "当前活动的关注列表。属于它的笔记显示在下方。\n=> {dblclick}可进入编辑模式。\n=> 按住并拖动可调整它在其他标签页之间的位置。",
     helpTabInactive: "未活动的关注列表。\n=> {click}可将其设为活动列表，其笔记随即显示在下方。\n=> {dblclick}可进入编辑模式。\n=> 按住并拖动可调整它在其他标签页之间的位置。",
     helpTabAdd: "点击可为新的关注列表添加一个新标签页。\n之后您可以重命名它、修改其内容或删除它。",
-    helpTile: "卡片显示您这条笔记的主要参数和交易数据。详情请见下方的“数据布局示意图”部分。\n=> {click}卡片左侧部分，可打开该币对的大图表和分析工具。\n=> {click}卡片中间部分（背景稍浅），可打开该币对的订单簿、成交记录和深度图。\n=> {click}迷你图可切换周期。所有交易数据和颜色均对应当前所选周期。图钉会锁定当前所选周期，直到您取消固定。\n=> {dblclick}可进入编辑模式。\n=> 按住并拖动可调整此卡片在其他卡片之间的位置。",
+    helpTile: "卡片显示您这条笔记的主要参数和交易数据。详情请见下方的“数据布局示意图”部分。\n=> {click}卡片左侧部分（标有{chart}的区域），可打开该币对的大图表和分析工具。\n=> {click}卡片中间部分（背景稍浅，标有{book}的区域），可打开该币对的订单簿、成交记录和深度图。\n=> {click}迷你图可切换周期。所有交易数据和颜色均对应当前所选周期。图钉会锁定当前所选周期，直到您取消固定。\n=> {dblclick}可进入编辑模式。\n=> 按住并拖动可调整此卡片在其他卡片之间的位置。",
     helpWelcome: "欢迎！\n本部分介绍了此服务的基本原则和理念。\n这是一种新型服务！也许日后会由此发展出一个新的在线服务方向。🙂\n点击 {X} 可将其收起为按钮，点击出现的按钮可再次展开。",
     helpSchema: "数据布局示意图：\n=> 您这条笔记的主要参数和交易数据如何显示在卡片上，\n=> 结构、术语和属性。\n点击 {X} 可将其收起为按钮，点击出现的按钮可再次展开。",
     helpLegal: "本部分包含法律信息、联系方式和版权声明的链接。\n点击 {X} 可将其收起为按钮，点击出现的按钮可再次展开。",
@@ -8255,9 +8267,9 @@ const I18N = {
     schemaLine2: 'El número de notas y de listas de seguimiento es ilimitado.',
     schemaLine3: 'Las notas se muestran en fichas; las listas de seguimiento, en pestañas.',
     schemaLine4: 'Siempre puede modificar cualquiera de sus parámetros, copiarlas, moverlas o eliminarlas, igual que archivos y carpetas.',
-    schemaLine5: '{click} en la mitad izquierda de una ficha para abrir, para este par de divisas, un gráfico grande con herramientas analíticas (distintos tipos de marcado, Fibonacci, Elliott, indicadores, osciladores, etc.).',
+    schemaLine5: '{click} en la mitad izquierda de una ficha (zona marcada con {chart}) para abrir, para este par de divisas, un gráfico grande con herramientas analíticas (distintos tipos de marcado, Fibonacci, Elliott, indicadores, osciladores, etc.).',
     schemaLine6: 'No limitamos el número de gráficos grandes de cada ficha ni el de herramientas analíticas en cada uno de ellos. Además, puede crear sin límite herramientas personalizadas e importar y exportar conjuntos de análisis.',
-    schemaLineMid: '{click} en la parte central de la tarjeta (fondo ligeramente más claro) para abrir el libro de órdenes, la lista de operaciones y el diagrama de profundidad de este par de divisas.',
+    schemaLineMid: '{click} en la parte central de la tarjeta (fondo ligeramente más claro, zona marcada con {book}) para abrir el libro de órdenes, la lista de operaciones y el diagrama de profundidad de este par de divisas.',
     schemaLine7: 'El libro de órdenes, las operaciones y el diagrama de profundidad se ofrecen en todo el volumen que la bolsa puede proporcionar en tiempo real.',
     schemaClosing: 'Hemos procurado que la interfaz sea lo más flexible y cómoda posible.',
     sloganBottom: 'Cotizaciones de criptomonedas',
@@ -8389,7 +8401,7 @@ const I18N = {
     helpTabActive: "La lista de seguimiento activa. Las notas que le pertenecen se muestran debajo.\n=> {dblclick} para pasar al modo de edición.\n=> Mantenga pulsado y arrastre para cambiar su posición entre las demás pestañas.",
     helpTabInactive: "Una lista de seguimiento inactiva.\n=> {click} para activarla. Entonces sus notas se mostrarán debajo.\n=> {dblclick} para pasar al modo de edición.\n=> Mantenga pulsado y arrastre para cambiar su posición entre las demás pestañas.",
     helpTabAdd: "Pulse para añadir una pestaña nueva para una nueva lista de seguimiento.\nMás adelante podrá renombrarla, cambiar su contenido o eliminarla.",
-    helpTile: "La tarjeta muestra los parámetros principales y los datos de negociación de su nota. Para más detalles, consulte la sección «Esquema de distribución de datos» más abajo.\n=> {click} en la parte izquierda de la tarjeta para abrir un gráfico grande con herramientas analíticas para este par de divisas.\n=> {click} en la parte central de la tarjeta (fondo ligeramente más claro) para abrir el libro de órdenes, la lista de operaciones y el diagrama de profundidad de este par de divisas.\n=> {click} en el minigráfico para cambiar el período. Todos los datos de negociación y los colores se muestran para el período seleccionado. La chincheta fija el período seleccionado hasta que la suelte.\n=> {dblclick} para pasar al modo de edición.\n=> Mantenga pulsado y arrastre para cambiar la posición de esta tarjeta entre las demás.",
+    helpTile: "La tarjeta muestra los parámetros principales y los datos de negociación de su nota. Para más detalles, consulte la sección «Esquema de distribución de datos» más abajo.\n=> {click} en la parte izquierda de la tarjeta (zona marcada con {chart}) para abrir un gráfico grande con herramientas analíticas para este par de divisas.\n=> {click} en la parte central de la tarjeta (fondo ligeramente más claro, zona marcada con {book}) para abrir el libro de órdenes, la lista de operaciones y el diagrama de profundidad de este par de divisas.\n=> {click} en el minigráfico para cambiar el período. Todos los datos de negociación y los colores se muestran para el período seleccionado. La chincheta fija el período seleccionado hasta que la suelte.\n=> {dblclick} para pasar al modo de edición.\n=> Mantenga pulsado y arrastre para cambiar la posición de esta tarjeta entre las demás.",
     helpWelcome: "¡Bienvenido!\nEsta sección describe los principios y enfoques principales en los que se basa este servicio.\n¡Un servicio de un tipo nuevo! Quizá de él surja y se desarrolle más adelante una nueva línea de servicios en línea. 🙂\nPulse {X} para contraerla en un botón y pulse el botón que aparece para expandirla de nuevo.",
     helpSchema: "Esquema de distribución de datos:\n=> cómo se muestran en una tarjeta los parámetros principales y los datos de negociación de su nota,\n=> estructura, términos y propiedades.\nPulse {X} para contraerlo en un botón y pulse el botón que aparece para expandirlo de nuevo.",
     helpLegal: "Esta sección contiene enlaces a la información legal, los contactos y el aviso de copyright.\nPulse {X} para contraerla en un botón y pulse el botón que aparece para expandirla de nuevo.",
@@ -8486,9 +8498,9 @@ const I18N = {
     schemaLine2: 'Le nombre de notes et de listes de surveillance est illimité.',
     schemaLine3: 'Les notes s’affichent sur des tuiles, les listes de surveillance — sur des onglets.',
     schemaLine4: 'Vous pouvez toujours modifier leurs paramètres, les copier, les déplacer ou les supprimer — comme des fichiers et des dossiers.',
-    schemaLine5: '{click} sur la moitié gauche d’une tuile pour ouvrir, pour cette paire de devises, un grand graphique avec des outils d’analyse (différents types de tracés, Fibonacci, Elliott, indicateurs, oscillateurs, etc.).',
+    schemaLine5: '{click} sur la moitié gauche d’une tuile (zone marquée de {chart}) pour ouvrir, pour cette paire de devises, un grand graphique avec des outils d’analyse (différents types de tracés, Fibonacci, Elliott, indicateurs, oscillateurs, etc.).',
     schemaLine6: 'Nous ne limitons ni le nombre de grands graphiques par tuile, ni le nombre d’outils d’analyse sur chacun d’eux. Vous pouvez aussi créer sans limite vos propres outils, importer et exporter des jeux d’analyses.',
-    schemaLineMid: '{click} sur la partie centrale de la tuile (fond légèrement plus clair) pour ouvrir, pour cette paire de devises, le carnet d’ordres, la liste des transactions et le graphique de profondeur.',
+    schemaLineMid: '{click} sur la partie centrale de la tuile (fond légèrement plus clair, zone marquée de {book}) pour ouvrir, pour cette paire de devises, le carnet d’ordres, la liste des transactions et le graphique de profondeur.',
     schemaLine7: 'Le carnet d’ordres, la liste des transactions et le graphique de profondeur sont fournis dans toute l’ampleur que la plateforme d’échange peut offrir en temps réel.',
     schemaClosing: 'Nous avons voulu une interface aussi souple et pratique que possible.',
     sloganBottom: 'Cours des cryptomonnaies',
@@ -8620,7 +8632,7 @@ const I18N = {
     helpTabActive: "La liste de suivi active. Les notes qui lui appartiennent sont affichées ci-dessous.\n=> {dblclick} pour passer en mode édition.\n=> Maintenez appuyé et faites glisser pour changer sa position parmi les autres onglets.",
     helpTabInactive: "Une liste de suivi inactive.\n=> {click} pour l’activer. Ses notes seront alors affichées ci-dessous.\n=> {dblclick} pour passer en mode édition.\n=> Maintenez appuyé et faites glisser pour changer sa position parmi les autres onglets.",
     helpTabAdd: "Appuyez pour ajouter un nouvel onglet pour une nouvelle liste de suivi.\nVous pourrez ensuite le renommer, modifier son contenu ou le supprimer.",
-    helpTile: "La tuile affiche les principaux paramètres et les données de marché de votre note. Pour plus de détails, voir la section « Schéma de répartition des données » ci-dessous.\n=> {click} sur la partie gauche de la tuile pour ouvrir, pour cette paire de devises, un grand graphique avec des outils d’analyse.\n=> {click} sur la partie centrale de la tuile (fond légèrement plus clair) pour ouvrir, pour cette paire de devises, le carnet d’ordres, la liste des transactions et le graphique de profondeur.\n=> {click} sur le mini-graphique pour changer la période. Toutes les données de marché et les couleurs correspondent à la période sélectionnée. L’épingle verrouille la période sélectionnée jusqu’à ce que vous la retiriez.\n=> {dblclick} pour passer en mode édition.\n=> Maintenez appuyé et faites glisser pour changer la position de cette tuile parmi les autres.",
+    helpTile: "La tuile affiche les principaux paramètres et les données de marché de votre note. Pour plus de détails, voir la section « Schéma de répartition des données » ci-dessous.\n=> {click} sur la partie gauche de la tuile (zone marquée de {chart}) pour ouvrir, pour cette paire de devises, un grand graphique avec des outils d’analyse.\n=> {click} sur la partie centrale de la tuile (fond légèrement plus clair, zone marquée de {book}) pour ouvrir, pour cette paire de devises, le carnet d’ordres, la liste des transactions et le graphique de profondeur.\n=> {click} sur le mini-graphique pour changer la période. Toutes les données de marché et les couleurs correspondent à la période sélectionnée. L’épingle verrouille la période sélectionnée jusqu’à ce que vous la retiriez.\n=> {dblclick} pour passer en mode édition.\n=> Maintenez appuyé et faites glisser pour changer la position de cette tuile parmi les autres.",
     helpWelcome: "Bienvenue !\nCette section décrit les principes et approches essentiels sur lesquels repose ce service.\nUn nouveau type de service ! Peut-être qu’une nouvelle catégorie de services en ligne en naîtra et s’en développera. 🙂\nAppuyez sur {X} pour la réduire en bouton, puis sur le bouton qui apparaît pour la développer à nouveau.",
     helpSchema: "Schéma de répartition des données :\n=> comment les principaux paramètres et les données de marché de votre note sont affichés sur une tuile,\n=> structure, termes et propriétés.\nAppuyez sur {X} pour le réduire en bouton, puis sur le bouton qui apparaît pour le développer à nouveau.",
     helpLegal: "Cette section contient des liens vers les informations légales, les contacts et la mention de copyright.\nAppuyez sur {X} pour la réduire en bouton, puis sur le bouton qui apparaît pour la développer à nouveau.",
@@ -8718,9 +8730,9 @@ const I18N = {
     schemaLine2: 'Die Anzahl der Notizen und Beobachtungslisten ist unbegrenzt.',
     schemaLine3: 'Notizen werden auf Kacheln angezeigt, Beobachtungslisten — auf Tabs.',
     schemaLine4: 'Sie können jederzeit alle Parameter ändern, die Notizen kopieren, verschieben oder löschen – wie Dateien und Ordner.',
-    schemaLine5: '{click} auf die linke Hälfte einer Kachel, um für dieses Währungspaar ein großes Diagramm mit Analysewerkzeugen zu öffnen (verschiedene Markierungen, Fibonacci, Elliott, Indikatoren, Oszillatoren usw.).',
+    schemaLine5: '{click} auf die linke Hälfte einer Kachel (Bereich mit {chart}), um für dieses Währungspaar ein großes Diagramm mit Analysewerkzeugen zu öffnen (verschiedene Markierungen, Fibonacci, Elliott, Indikatoren, Oszillatoren usw.).',
     schemaLine6: 'Wir begrenzen weder die Anzahl großer Diagramme pro Kachel noch die Anzahl der Analysewerkzeuge in jedem davon. Außerdem können Sie unbegrenzt eigene Werkzeuge erstellen sowie Analysesätze importieren und exportieren.',
-    schemaLineMid: '{click} auf den mittleren Teil der Kachel (etwas hellerer Hintergrund), um für dieses Währungspaar das Orderbuch, die Handelsliste und das Markttiefendiagramm zu öffnen.',
+    schemaLineMid: '{click} auf den mittleren Teil der Kachel (etwas hellerer Hintergrund, Bereich mit {book}), um für dieses Währungspaar das Orderbuch, die Handelsliste und das Markttiefendiagramm zu öffnen.',
     schemaLine7: 'Orderbuch, Handelsliste und Markttiefendiagramm werden in vollem Umfang bereitgestellt, den die Börse in Echtzeit liefern kann.',
     schemaClosing: 'Wir wollten die Oberfläche so flexibel und bequem wie möglich gestalten.',
     sloganBottom: 'Kryptowährungskurse',
@@ -8853,7 +8865,7 @@ const I18N = {
     helpTabActive: "Die aktive Watchlist. Die zugehörigen Notizen werden unten angezeigt.\n=> {dblclick}, um in den Bearbeitungsmodus zu wechseln.\n=> Gedrückt halten und ziehen, um die Position unter den anderen Tabs zu ändern.",
     helpTabInactive: "Eine inaktive Watchlist.\n=> {click}, um sie zu aktivieren. Ihre Notizen werden dann unten angezeigt.\n=> {dblclick}, um in den Bearbeitungsmodus zu wechseln.\n=> Gedrückt halten und ziehen, um die Position unter den anderen Tabs zu ändern.",
     helpTabAdd: "Tippen Sie, um einen neuen Tab für eine neue Watchlist hinzuzufügen.\nSie können ihn später umbenennen, seinen Inhalt ändern oder ihn löschen.",
-    helpTile: "Die Kachel zeigt die wichtigsten Parameter und Handelsdaten Ihrer Notiz. Details finden Sie unten im Abschnitt „Datenstruktur-Schema“.\n=> {click} auf den linken Teil der Kachel, um für dieses Währungspaar ein großes Diagramm mit Analysewerkzeugen zu öffnen.\n=> {click} auf den mittleren Teil der Kachel (etwas hellerer Hintergrund), um für dieses Währungspaar das Orderbuch, die Handelsliste und das Markttiefendiagramm zu öffnen.\n=> {click} auf das Minidiagramm, um den Zeitraum zu ändern. Alle Handelsdaten und Farben gelten für den gewählten Zeitraum. Die Pinnnadel fixiert den aktuell gewählten Zeitraum, bis Sie sie lösen.\n=> {dblclick}, um in den Bearbeitungsmodus zu wechseln.\n=> Gedrückt halten und ziehen, um die Position dieser Kachel unter den anderen Kacheln zu ändern.",
+    helpTile: "Die Kachel zeigt die wichtigsten Parameter und Handelsdaten Ihrer Notiz. Details finden Sie unten im Abschnitt „Datenstruktur-Schema“.\n=> {click} auf den linken Teil der Kachel (Bereich mit {chart}), um für dieses Währungspaar ein großes Diagramm mit Analysewerkzeugen zu öffnen.\n=> {click} auf den mittleren Teil der Kachel (etwas hellerer Hintergrund, Bereich mit {book}), um für dieses Währungspaar das Orderbuch, die Handelsliste und das Markttiefendiagramm zu öffnen.\n=> {click} auf das Minidiagramm, um den Zeitraum zu ändern. Alle Handelsdaten und Farben gelten für den gewählten Zeitraum. Die Pinnnadel fixiert den aktuell gewählten Zeitraum, bis Sie sie lösen.\n=> {dblclick}, um in den Bearbeitungsmodus zu wechseln.\n=> Gedrückt halten und ziehen, um die Position dieser Kachel unter den anderen Kacheln zu ändern.",
     helpWelcome: "Willkommen!\nDieser Abschnitt beschreibt die wichtigsten Prinzipien und Ansätze, auf denen dieser Dienst beruht.\nEin Dienst neuer Art! Vielleicht entsteht daraus später eine neue Richtung von Online-Diensten. 🙂\nTippen Sie auf {X}, um den Abschnitt zu einer Schaltfläche einzuklappen, und auf die erscheinende Schaltfläche, um ihn wieder auszuklappen.",
     helpSchema: "Datenstruktur-Schema:\n=> wie die wichtigsten Parameter und Handelsdaten Ihrer Notiz auf einer Kachel dargestellt werden,\n=> Aufbau, Begriffe und Eigenschaften.\nTippen Sie auf {X}, um den Abschnitt zu einer Schaltfläche einzuklappen, und auf die erscheinende Schaltfläche, um ihn wieder auszuklappen.",
     helpLegal: "Dieser Abschnitt enthält Links zu rechtlichen Hinweisen, Kontaktdaten und dem Copyright-Vermerk.\nTippen Sie auf {X}, um den Abschnitt zu einer Schaltfläche einzuklappen, und auf die erscheinende Schaltfläche, um ihn wieder auszuklappen.",
@@ -8952,9 +8964,9 @@ const I18N = {
     schemaLine2: 'Ο αριθμός σημειώσεων και λιστών παρακολούθησης είναι απεριόριστος.',
     schemaLine3: 'Οι σημειώσεις εμφανίζονται σε πλακίδια, οι λίστες παρακολούθησης — σε καρτέλες.',
     schemaLine4: 'Μπορείτε πάντα να αλλάξετε οποιαδήποτε παράμετρό τους, να τις αντιγράψετε, να τις μετακινήσετε ή να τις διαγράψετε — όπως αρχεία και φακέλους.',
-    schemaLine5: '{click} στο αριστερό μισό ενός πλακιδίου για να ανοίξετε ένα μεγάλο γράφημα με εργαλεία ανάλυσης για αυτό το ζεύγος νομισμάτων (διάφορα είδη σχεδίασης, Fibonacci, Elliott, δείκτες, ταλαντωτές κ.ά.).',
+    schemaLine5: '{click} στο αριστερό μισό ενός πλακιδίου (περιοχή με {chart}) για να ανοίξετε ένα μεγάλο γράφημα με εργαλεία ανάλυσης για αυτό το ζεύγος νομισμάτων (διάφορα είδη σχεδίασης, Fibonacci, Elliott, δείκτες, ταλαντωτές κ.ά.).',
     schemaLine6: 'Δεν περιορίζουμε τον αριθμό των μεγάλων γραφημάτων για κάθε πλακίδιο ούτε τον αριθμό των εργαλείων ανάλυσης σε καθένα από αυτά. Μπορείτε επίσης να δημιουργείτε απεριόριστα προσαρμοσμένα εργαλεία και να εισάγετε και να εξάγετε σετ αναλύσεων.',
-    schemaLineMid: '{click} στο μεσαίο τμήμα του πλακιδίου (ελαφρώς πιο ανοιχτό φόντο) για να ανοίξετε το βιβλίο εντολών, τη λίστα συναλλαγών και το διάγραμμα βάθους για αυτό το ζεύγος νομισμάτων.',
+    schemaLineMid: '{click} στο μεσαίο τμήμα του πλακιδίου (ελαφρώς πιο ανοιχτό φόντο, περιοχή με {book}) για να ανοίξετε το βιβλίο εντολών, τη λίστα συναλλαγών και το διάγραμμα βάθους για αυτό το ζεύγος νομισμάτων.',
     schemaLine7: 'Το βιβλίο εντολών, οι συναλλαγές και το διάγραμμα βάθους παρέχονται στον πλήρη όγκο που μπορεί να δώσει το χρηματιστήριο σε πραγματικό χρόνο.',
     schemaClosing: 'Προσπαθήσαμε να κάνουμε τη διεπαφή όσο το δυνατόν πιο ευέλικτη και βολική.',
     sloganBottom: 'Ισοτιμίες κρυπτονομισμάτων',
@@ -9086,7 +9098,7 @@ const I18N = {
     helpTabActive: "Η ενεργή λίστα παρακολούθησης. Οι σημειώσεις που ανήκουν σε αυτήν εμφανίζονται παρακάτω.\n=> {dblclick} για μετάβαση σε λειτουργία επεξεργασίας.\n=> Πατήστε παρατεταμένα και σύρετε για να αλλάξετε τη θέση της ανάμεσα στις άλλες καρτέλες.",
     helpTabInactive: "Μια ανενεργή λίστα παρακολούθησης.\n=> {click} για να την ενεργοποιήσετε. Τότε οι σημειώσεις της θα εμφανιστούν παρακάτω.\n=> {dblclick} για μετάβαση σε λειτουργία επεξεργασίας.\n=> Πατήστε παρατεταμένα και σύρετε για να αλλάξετε τη θέση της ανάμεσα στις άλλες καρτέλες.",
     helpTabAdd: "Πατήστε για να προσθέσετε μια νέα καρτέλα για μια νέα λίστα παρακολούθησης.\nΑργότερα θα μπορείτε να την μετονομάσετε, να αλλάξετε το περιεχόμενό της ή να τη διαγράψετε.",
-    helpTile: "Το πλακίδιο εμφανίζει τις κύριες παραμέτρους και τα δεδομένα συναλλαγών της σημείωσής σας. Για λεπτομέρειες δείτε την ενότητα «Διάγραμμα διάταξης δεδομένων» παρακάτω.\n=> {click} στο αριστερό τμήμα του πλακιδίου για να ανοίξετε ένα μεγάλο γράφημα με εργαλεία ανάλυσης για αυτό το ζεύγος νομισμάτων.\n=> {click} στο μεσαίο τμήμα του πλακιδίου (ελαφρώς πιο ανοιχτό φόντο) για να ανοίξετε το βιβλίο εντολών, τη λίστα συναλλαγών και το διάγραμμα βάθους για αυτό το ζεύγος νομισμάτων.\n=> {click} στο μίνι γράφημα για να αλλάξετε την περίοδο. Όλα τα δεδομένα συναλλαγών και τα χρώματα εμφανίζονται για την επιλεγμένη περίοδο. Η πινέζα κλειδώνει την επιλεγμένη περίοδο μέχρι να την ξεκαρφιτσώσετε.\n=> {dblclick} για μετάβαση σε λειτουργία επεξεργασίας.\n=> Πατήστε παρατεταμένα και σύρετε για να αλλάξετε τη θέση αυτού του πλακιδίου ανάμεσα στα άλλα.",
+    helpTile: "Το πλακίδιο εμφανίζει τις κύριες παραμέτρους και τα δεδομένα συναλλαγών της σημείωσής σας. Για λεπτομέρειες δείτε την ενότητα «Διάγραμμα διάταξης δεδομένων» παρακάτω.\n=> {click} στο αριστερό τμήμα του πλακιδίου (περιοχή με {chart}) για να ανοίξετε ένα μεγάλο γράφημα με εργαλεία ανάλυσης για αυτό το ζεύγος νομισμάτων.\n=> {click} στο μεσαίο τμήμα του πλακιδίου (ελαφρώς πιο ανοιχτό φόντο, περιοχή με {book}) για να ανοίξετε το βιβλίο εντολών, τη λίστα συναλλαγών και το διάγραμμα βάθους για αυτό το ζεύγος νομισμάτων.\n=> {click} στο μίνι γράφημα για να αλλάξετε την περίοδο. Όλα τα δεδομένα συναλλαγών και τα χρώματα εμφανίζονται για την επιλεγμένη περίοδο. Η πινέζα κλειδώνει την επιλεγμένη περίοδο μέχρι να την ξεκαρφιτσώσετε.\n=> {dblclick} για μετάβαση σε λειτουργία επεξεργασίας.\n=> Πατήστε παρατεταμένα και σύρετε για να αλλάξετε τη θέση αυτού του πλακιδίου ανάμεσα στα άλλα.",
     helpWelcome: "Καλώς ήρθατε!\nΑυτή η ενότητα περιγράφει τις βασικές αρχές και προσεγγίσεις στις οποίες βασίζεται αυτή η υπηρεσία.\nΜια υπηρεσία νέου τύπου! Ίσως αργότερα από αυτήν προκύψει και αναπτυχθεί μια νέα κατεύθυνση διαδικτυακών υπηρεσιών. 🙂\nΠατήστε {X} για να την συμπτύξετε σε κουμπί και πατήστε το κουμπί που εμφανίζεται για να την αναπτύξετε ξανά.",
     helpSchema: "Διάγραμμα διάταξης δεδομένων:\n=> πώς εμφανίζονται σε ένα πλακίδιο οι κύριες παράμετροι και τα δεδομένα συναλλαγών της σημείωσής σας,\n=> δομή, όροι και ιδιότητες.\nΠατήστε {X} για να το συμπτύξετε σε κουμπί και πατήστε το κουμπί που εμφανίζεται για να το αναπτύξετε ξανά.",
     helpLegal: "Αυτή η ενότητα περιέχει συνδέσμους προς νομικές πληροφορίες, στοιχεία επικοινωνίας και τη δήλωση πνευματικών δικαιωμάτων.\nΠατήστε {X} για να την συμπτύξετε σε κουμπί και πατήστε το κουμπί που εμφανίζεται για να την αναπτύξετε ξανά.",
@@ -9183,9 +9195,9 @@ const I18N = {
     schemaLine2: 'Jumlah catatan dan daftar pantauan tidak terbatas.',
     schemaLine3: 'Catatan ditampilkan pada ubin, daftar pantauan — pada tab.',
     schemaLine4: 'Anda selalu dapat mengubah parameter apa pun, menyalin, memindahkan, atau menghapusnya — seperti file dan folder.',
-    schemaLine5: '{click} separuh kiri ubin untuk membuka grafik besar dengan alat analisis untuk pasangan mata uang ini (berbagai jenis penandaan, Fibonacci, Elliott, indikator, osilator, dll.).',
+    schemaLine5: '{click} separuh kiri ubin (area dengan {chart}) untuk membuka grafik besar dengan alat analisis untuk pasangan mata uang ini (berbagai jenis penandaan, Fibonacci, Elliott, indikator, osilator, dll.).',
     schemaLine6: 'Kami tidak membatasi jumlah grafik besar untuk setiap ubin, maupun jumlah alat analisis pada masing-masing grafik. Anda juga dapat membuat alat kustom tanpa batas, serta mengimpor dan mengekspor set analisis.',
-    schemaLineMid: '{click} bagian tengah ubin (latar sedikit lebih terang) untuk membuka buku order, daftar transaksi, dan diagram kedalaman untuk pasangan mata uang ini.',
+    schemaLineMid: '{click} bagian tengah ubin (latar sedikit lebih terang, area dengan {book}) untuk membuka buku order, daftar transaksi, dan diagram kedalaman untuk pasangan mata uang ini.',
     schemaLine7: 'Buku order, daftar transaksi, dan diagram kedalaman disajikan selengkap yang dapat diberikan bursa secara real time.',
     schemaClosing: 'Kami berusaha membuat antarmuka seluwes dan senyaman mungkin.',
     sloganBottom: 'Kurs Mata Uang Kripto',
@@ -9317,7 +9329,7 @@ const I18N = {
     helpTabActive: "Daftar pantauan yang aktif. Catatan miliknya ditampilkan di bawah.\n=> {dblclick} untuk beralih ke mode edit.\n=> Tahan dan seret untuk mengubah posisinya di antara tab lain.",
     helpTabInactive: "Daftar pantauan yang tidak aktif.\n=> {click} untuk mengaktifkannya. Catatan miliknya akan tampil di bawah.\n=> {dblclick} untuk beralih ke mode edit.\n=> Tahan dan seret untuk mengubah posisinya di antara tab lain.",
     helpTabAdd: "Tekan untuk menambahkan tab baru untuk daftar pantauan baru.\nNantinya Anda dapat mengganti namanya, mengubah isinya, atau menghapusnya.",
-    helpTile: "Ubin menampilkan parameter utama dan data perdagangan dari catatan Anda. Untuk detail, lihat bagian \"Diagram tata letak data\" di bawah.\n=> {click} bagian kiri ubin untuk membuka grafik besar dengan alat analisis untuk pasangan mata uang ini.\n=> {click} bagian tengah ubin (latar sedikit lebih terang) untuk membuka buku order, daftar transaksi, dan diagram kedalaman untuk pasangan mata uang ini.\n=> {click} grafik mini untuk mengubah periode. Semua data perdagangan dan warna ditampilkan untuk periode yang dipilih. Pin mengunci periode yang sedang dipilih sampai Anda melepasnya.\n=> {dblclick} untuk beralih ke mode edit.\n=> Tahan dan seret untuk mengubah posisi ubin ini di antara ubin lain.",
+    helpTile: "Ubin menampilkan parameter utama dan data perdagangan dari catatan Anda. Untuk detail, lihat bagian \"Diagram tata letak data\" di bawah.\n=> {click} bagian kiri ubin (area dengan {chart}) untuk membuka grafik besar dengan alat analisis untuk pasangan mata uang ini.\n=> {click} bagian tengah ubin (latar sedikit lebih terang, area dengan {book}) untuk membuka buku order, daftar transaksi, dan diagram kedalaman untuk pasangan mata uang ini.\n=> {click} grafik mini untuk mengubah periode. Semua data perdagangan dan warna ditampilkan untuk periode yang dipilih. Pin mengunci periode yang sedang dipilih sampai Anda melepasnya.\n=> {dblclick} untuk beralih ke mode edit.\n=> Tahan dan seret untuk mengubah posisi ubin ini di antara ubin lain.",
     helpWelcome: "Selamat datang!\nBagian ini menjelaskan prinsip dan pendekatan utama yang mendasari layanan ini.\nLayanan jenis baru! Mungkin kelak dari sini akan tumbuh arah baru layanan online. 🙂\nTekan {X} untuk menciutkannya menjadi tombol, dan tekan tombol yang muncul untuk memperluasnya lagi.",
     helpSchema: "Diagram tata letak data:\n=> bagaimana parameter utama dan data perdagangan catatan Anda ditampilkan pada ubin,\n=> struktur, istilah, dan properti.\nTekan {X} untuk menciutkannya menjadi tombol, dan tekan tombol yang muncul untuk memperluasnya lagi.",
     helpLegal: "Bagian ini berisi tautan ke informasi hukum, kontak, dan pernyataan hak cipta.\nTekan {X} untuk menciutkannya menjadi tombol, dan tekan tombol yang muncul untuk memperluasnya lagi.",
@@ -9414,9 +9426,9 @@ const I18N = {
     schemaLine2: 'Il numero di note e di liste di osservazione è illimitato.',
     schemaLine3: 'Le note compaiono sui riquadri, le liste di osservazione — sulle schede.',
     schemaLine4: 'Puoi sempre modificarne qualsiasi parametro, copiarle, spostarle o eliminarle — proprio come file e cartelle.',
-    schemaLine5: '{click} sulla metà sinistra di un riquadro per aprire un grande grafico con strumenti analitici per questa coppia di valute (vari tipi di tracciati, Fibonacci, Elliott, indicatori, oscillatori, ecc.).',
+    schemaLine5: '{click} sulla metà sinistra di un riquadro (area con {chart}) per aprire un grande grafico con strumenti analitici per questa coppia di valute (vari tipi di tracciati, Fibonacci, Elliott, indicatori, oscillatori, ecc.).',
     schemaLine6: 'Non limitiamo il numero di grafici grandi per ogni riquadro, né il numero di strumenti analitici su ciascuno di essi. Puoi inoltre creare strumenti personalizzati senza limiti, importare ed esportare set di analisi.',
-    schemaLineMid: '{click} sulla parte centrale del riquadro (sfondo leggermente più chiaro) per aprire il book degli ordini, l’elenco delle operazioni e il grafico di profondità per questa coppia di valute.',
+    schemaLineMid: '{click} sulla parte centrale del riquadro (sfondo leggermente più chiaro, area con {book}) per aprire il book degli ordini, l’elenco delle operazioni e il grafico di profondità per questa coppia di valute.',
     schemaLine7: 'Il book degli ordini, l’elenco delle operazioni e il grafico di profondità sono forniti nella massima completezza che l’exchange può offrire in tempo reale.',
     schemaClosing: 'Abbiamo cercato di rendere l’interfaccia flessibile e comoda al massimo.',
     sloganBottom: 'Quotazioni delle criptovalute',
@@ -9548,7 +9560,7 @@ const I18N = {
     helpTabActive: "La watchlist attiva. Le note che le appartengono sono mostrate qui sotto.\n=> {dblclick} per passare alla modalità di modifica.\n=> Tieni premuto e trascina per cambiarne la posizione tra le altre schede.",
     helpTabInactive: "Una watchlist inattiva.\n=> {click} per attivarla. Le sue note verranno poi mostrate qui sotto.\n=> {dblclick} per passare alla modalità di modifica.\n=> Tieni premuto e trascina per cambiarne la posizione tra le altre schede.",
     helpTabAdd: "Tocca per aggiungere una nuova scheda per una nuova watchlist.\nIn seguito potrai rinominarla, modificarne il contenuto o eliminarla.",
-    helpTile: "Il riquadro mostra i parametri principali e i dati di scambio della tua nota. Per i dettagli, vedi la sezione «Schema della disposizione dei dati» qui sotto.\n=> {click} sulla parte sinistra del riquadro per aprire un grande grafico con strumenti analitici per questa coppia di valute.\n=> {click} sulla parte centrale del riquadro (sfondo leggermente più chiaro) per aprire il book degli ordini, l’elenco delle operazioni e il grafico di profondità per questa coppia di valute.\n=> {click} sul mini-grafico per cambiare il periodo. Tutti i dati di scambio e i colori si riferiscono al periodo selezionato. La puntina blocca il periodo selezionato finché non la rimuovi.\n=> {dblclick} per passare alla modalità di modifica.\n=> Tieni premuto e trascina per cambiare la posizione di questo riquadro tra gli altri.",
+    helpTile: "Il riquadro mostra i parametri principali e i dati di scambio della tua nota. Per i dettagli, vedi la sezione «Schema della disposizione dei dati» qui sotto.\n=> {click} sulla parte sinistra del riquadro (area con {chart}) per aprire un grande grafico con strumenti analitici per questa coppia di valute.\n=> {click} sulla parte centrale del riquadro (sfondo leggermente più chiaro, area con {book}) per aprire il book degli ordini, l’elenco delle operazioni e il grafico di profondità per questa coppia di valute.\n=> {click} sul mini-grafico per cambiare il periodo. Tutti i dati di scambio e i colori si riferiscono al periodo selezionato. La puntina blocca il periodo selezionato finché non la rimuovi.\n=> {dblclick} per passare alla modalità di modifica.\n=> Tieni premuto e trascina per cambiare la posizione di questo riquadro tra gli altri.",
     helpWelcome: "Benvenuto!\nQuesta sezione descrive i principi e gli approcci fondamentali alla base di questo servizio.\nUn servizio di nuovo tipo! Forse da qui nascerà e si svilupperà una nuova direzione di servizi online. 🙂\nTocca {X} per comprimerla in un pulsante e tocca il pulsante che appare per espanderla di nuovo.",
     helpSchema: "Schema della disposizione dei dati:\n=> come i parametri principali e i dati di scambio della tua nota sono mostrati su un riquadro,\n=> struttura, termini e proprietà.\nTocca {X} per comprimerlo in un pulsante e tocca il pulsante che appare per espanderlo di nuovo.",
     helpLegal: "Questa sezione contiene i link alle informazioni legali, ai contatti e all’avviso di copyright.\nTocca {X} per comprimerla in un pulsante e tocca il pulsante che appare per espanderla di nuovo.",
@@ -9645,9 +9657,9 @@ const I18N = {
     schemaLine2: 'メモとウォッチリストの数に制限はありません。',
     schemaLine3: 'メモはタイルに、ウォッチリストはタブに表示されます。',
     schemaLine4: 'パラメータはいつでも変更でき、コピー・移動・削除も可能です――ファイルやフォルダのように。',
-    schemaLine5: 'タイルの左半分を{click}すると、この通貨ペアの分析ツール付き大型チャートが開きます（各種マーキング、フィボナッチ、エリオット、インジケーター、オシレーターなど）。',
+    schemaLine5: 'タイルの左半分（{chart}マークの領域）を{click}すると、この通貨ペアの分析ツール付き大型チャートが開きます（各種マーキング、フィボナッチ、エリオット、インジケーター、オシレーターなど）。',
     schemaLine6: 'タイルごとの大型チャートの数も、それぞれのチャートで使える分析ツールの数も制限しません。独自のツールを無制限に作成したり、分析セットをインポート／エクスポートしたりすることもできます。',
-    schemaLineMid: 'タイルの中央部分（背景がやや明るい部分）を{click}すると、この通貨ペアの板情報、約定一覧、板の厚みを示す深度チャートが開きます。',
+    schemaLineMid: 'タイルの中央部分（背景がやや明るい、{book}マークの領域）を{click}すると、この通貨ペアの板情報、約定一覧、板の厚みを示す深度チャートが開きます。',
     schemaLine7: '板情報、約定一覧、深度チャートは、取引所からリアルタイムで取得できる範囲の全量で提供されます。',
     schemaClosing: 'インターフェースをできるだけ柔軟で使いやすくすることを目指しました。',
     sloganBottom: '暗号資産レート',
@@ -9780,7 +9792,7 @@ const I18N = {
     helpTabActive: "アクティブなウォッチリストです。属するノートは下に表示されます。\n=> 編集モードに切り替えるには{dblclick}してください。\n=> 長押ししてドラッグすると、他のタブの間で位置を変更できます。",
     helpTabInactive: "非アクティブなウォッチリストです。\n=> アクティブにするには{click}してください。属するノートが下に表示されます。\n=> 編集モードに切り替えるには{dblclick}してください。\n=> 長押ししてドラッグすると、他のタブの間で位置を変更できます。",
     helpTabAdd: "押すと、新しいウォッチリスト用の新しいタブを追加します。\n後から名前の変更、内容の変更、削除ができます。",
-    helpTile: "タイルには、ノートの主要なパラメータと取引データが表示されます。詳細は下の「データ配置図」のセクションをご覧ください。\n=> タイルの左側部分を{click}すると、この通貨ペアの大きなチャートが分析ツール付きで開きます。\n=> タイルの中央部分（背景がやや明るい部分）を{click}すると、この通貨ペアの板情報、約定一覧、板の厚みを示す深度チャートが開きます。\n=> ミニチャートを{click}すると期間を変更できます。すべての取引データと色は、選択中の期間のものです。ピンは、外すまで現在選択中の期間を固定します。\n=> 編集モードに切り替えるには{dblclick}してください。\n=> 長押ししてドラッグすると、他のタイルの間でこのタイルの位置を変更できます。",
+    helpTile: "タイルには、ノートの主要なパラメータと取引データが表示されます。詳細は下の「データ配置図」のセクションをご覧ください。\n=> タイルの左側部分（{chart}マークの領域）を{click}すると、この通貨ペアの大きなチャートが分析ツール付きで開きます。\n=> タイルの中央部分（背景がやや明るい、{book}マークの領域）を{click}すると、この通貨ペアの板情報、約定一覧、板の厚みを示す深度チャートが開きます。\n=> ミニチャートを{click}すると期間を変更できます。すべての取引データと色は、選択中の期間のものです。ピンは、外すまで現在選択中の期間を固定します。\n=> 編集モードに切り替えるには{dblclick}してください。\n=> 長押ししてドラッグすると、他のタイルの間でこのタイルの位置を変更できます。",
     helpWelcome: "ようこそ！\nこのセクションでは、このサービスの基本的な考え方とアプローチを説明しています。\n新しいタイプのサービスです！ここから、オンラインサービスの新しい分野が生まれ、育っていくかもしれません。🙂\n{X} を押すとボタンに折りたたまれ、表示されたボタンを押すと再び展開されます。",
     helpSchema: "データ配置図：\n=> ノートの主要なパラメータと取引データがタイルにどう表示されるか、\n=> 構造、用語、プロパティ。\n{X} を押すとボタンに折りたたまれ、表示されたボタンを押すと再び展開されます。",
     helpLegal: "このセクションには、法的情報、連絡先、著作権表示へのリンクがあります。\n{X} を押すとボタンに折りたたまれ、表示されたボタンを押すと再び展開されます。",
@@ -9877,9 +9889,9 @@ const I18N = {
     schemaLine2: '메모와 관심 목록의 수는 제한이 없습니다.',
     schemaLine3: '메모는 타일에, 관심 목록은 탭에 표시됩니다.',
     schemaLine4: '언제든 모든 매개변수를 바꾸고 복사, 이동, 삭제할 수 있습니다. 파일과 폴더처럼요.',
-    schemaLine5: '타일의 왼쪽 절반을 {click}하면 이 통화쌍의 분석 도구가 포함된 대형 차트가 열립니다(다양한 마킹, 피보나치, 엘리엇, 지표, 오실레이터 등).',
+    schemaLine5: '타일의 왼쪽 절반({chart} 아이콘이 있는 영역)을 {click}하면 이 통화쌍의 분석 도구가 포함된 대형 차트가 열립니다(다양한 마킹, 피보나치, 엘리엇, 지표, 오실레이터 등).',
     schemaLine6: '타일마다 열 수 있는 대형 차트 수도, 각 차트의 분석 도구 수도 제한하지 않습니다. 사용자 정의 도구를 무제한으로 만들고 분석 세트를 가져오거나 내보낼 수도 있습니다.',
-    schemaLineMid: '타일의 가운데 부분(배경이 약간 더 밝은 영역)을 {click}하면 이 통화쌍의 호가창, 체결 목록, 심도 차트가 열립니다.',
+    schemaLineMid: '타일의 가운데 부분(배경이 약간 더 밝고 {book} 아이콘이 있는 영역)을 {click}하면 이 통화쌍의 호가창, 체결 목록, 심도 차트가 열립니다.',
     schemaLine7: '호가창, 체결 목록, 심도 차트는 거래소가 실시간으로 제공할 수 있는 전체 범위로 제공됩니다.',
     schemaClosing: '인터페이스를 최대한 유연하고 편리하게 만들고자 했습니다.',
     sloganBottom: '암호화폐 시세',
@@ -10012,7 +10024,7 @@ const I18N = {
     helpTabActive: "활성 관심 목록입니다. 이 목록에 속한 노트가 아래에 표시됩니다.\n=> 편집 모드로 전환: {dblclick}.\n=> 길게 누른 채 끌면 다른 탭들 사이에서 위치를 바꿀 수 있습니다.",
     helpTabInactive: "비활성 관심 목록입니다.\n=> 활성화하려면 {click}하세요. 그러면 이 목록의 노트가 아래에 표시됩니다.\n=> 편집 모드로 전환: {dblclick}.\n=> 길게 누른 채 끌면 다른 탭들 사이에서 위치를 바꿀 수 있습니다.",
     helpTabAdd: "눌러서 새 관심 목록용 새 탭을 추가합니다.\n나중에 이름 변경, 내용 변경, 삭제를 할 수 있습니다.",
-    helpTile: "타일에는 노트의 주요 매개변수와 거래 데이터가 표시됩니다. 자세한 내용은 아래의 '데이터 배치도' 섹션을 참조하세요.\n=> 타일의 왼쪽 부분을 {click}하면 이 통화쌍의 대형 차트가 분석 도구와 함께 열립니다.\n=> 타일의 가운데 부분(배경이 약간 더 밝은 영역)을 {click}하면 이 통화쌍의 호가창, 체결 목록, 심도 차트가 열립니다.\n=> 미니 차트를 {click}하면 기간이 바뀝니다. 모든 거래 데이터와 색상은 선택된 기간 기준으로 표시됩니다. 핀은 해제할 때까지 현재 선택된 기간을 고정합니다.\n=> 편집 모드로 전환: {dblclick}.\n=> 길게 누른 채 끌면 다른 타일들 사이에서 이 타일의 위치를 바꿀 수 있습니다.",
+    helpTile: "타일에는 노트의 주요 매개변수와 거래 데이터가 표시됩니다. 자세한 내용은 아래의 '데이터 배치도' 섹션을 참조하세요.\n=> 타일의 왼쪽 부분({chart} 아이콘이 있는 영역)을 {click}하면 이 통화쌍의 대형 차트가 분석 도구와 함께 열립니다.\n=> 타일의 가운데 부분(배경이 약간 더 밝고 {book} 아이콘이 있는 영역)을 {click}하면 이 통화쌍의 호가창, 체결 목록, 심도 차트가 열립니다.\n=> 미니 차트를 {click}하면 기간이 바뀝니다. 모든 거래 데이터와 색상은 선택된 기간 기준으로 표시됩니다. 핀은 해제할 때까지 현재 선택된 기간을 고정합니다.\n=> 편집 모드로 전환: {dblclick}.\n=> 길게 누른 채 끌면 다른 타일들 사이에서 이 타일의 위치를 바꿀 수 있습니다.",
     helpWelcome: "환영합니다!\n이 섹션에서는 이 서비스의 기본 원칙과 접근 방식을 설명합니다.\n새로운 유형의 서비스입니다! 훗날 여기서 온라인 서비스의 새로운 분야가 싹터 자랄지도 모릅니다. 🙂\n{X}를 누르면 버튼으로 접히고, 나타난 버튼을 누르면 다시 펼쳐집니다.",
     helpSchema: "데이터 배치도:\n=> 노트의 주요 매개변수와 거래 데이터가 타일에 표시되는 방식,\n=> 구조, 용어, 속성.\n{X}를 누르면 버튼으로 접히고, 나타난 버튼을 누르면 다시 펼쳐집니다.",
     helpLegal: "이 섹션에는 법적 정보, 연락처, 저작권 고지로 연결되는 링크가 있습니다.\n{X}를 누르면 버튼으로 접히고, 나타난 버튼을 누르면 다시 펼쳐집니다.",
@@ -10109,9 +10121,9 @@ const I18N = {
     schemaLine2: 'Тэмдэглэл болон ажиглалтын жагсаалтын тоо хязгааргүй.',
     schemaLine3: 'Тэмдэглэлүүд хавтан дээр, ажиглалтын жагсаалтууд таб дээр харагдана.',
     schemaLine4: 'Тэдгээрийн аль ч параметрийг хэзээ ч өөрчилж, хуулж, зөөж, устгаж болно — файл, хавтас шиг.',
-    schemaLine5: 'Энэ валютын хослолын шинжилгээний хэрэгсэлтэй том график нээхийн тулд хавтангийн зүүн талын хагас дээр: {click} (янз бүрийн тэмдэглэгээ, Фибоначчи, Эллиотт, үзүүлэлт, осциллятор гэх мэт).',
+    schemaLine5: 'Энэ валютын хослолын шинжилгээний хэрэгсэлтэй том график нээхийн тулд хавтангийн зүүн талын хагас ({chart} тэмдэгтэй хэсэг) дээр: {click} (янз бүрийн тэмдэглэгээ, Фибоначчи, Эллиотт, үзүүлэлт, осциллятор гэх мэт).',
     schemaLine6: 'Хавтан бүрийн том графикийн тоо, мөн тэдгээр дээрх шинжилгээний хэрэгслийн тоог бид хязгаарлахгүй. Мөн өөрийн хэрэгслийг хязгааргүй үүсгэж, шинжилгээний багц импортлох, экспортлох боломжтой.',
-    schemaLineMid: 'Энэ валютын хослолын захиалгын ном, гүйлгээний жагсаалт, зах зээлийн гүний диаграммыг нээхийн тулд хавтангийн дунд хэсэг (арай цайвар дэвсгэр) дээр: {click}.',
+    schemaLineMid: 'Энэ валютын хослолын захиалгын ном, гүйлгээний жагсаалт, зах зээлийн гүний диаграммыг нээхийн тулд хавтангийн дунд хэсэг (арай цайвар дэвсгэр, {book} тэмдэгтэй хэсэг) дээр: {click}.',
     schemaLine7: 'Захиалгын ном, гүйлгээний жагсаалт, гүний диаграммыг бирж бодит цаг хугацаанд өгөх боломжтой бүх хэмжээгээр нь танилцуулна.',
     schemaClosing: 'Бид интерфейсийг аль болох уян хатан, тохиромжтой болгохыг хичээлээ.',
     sloganBottom: 'Криптовалютын ханш',
@@ -10244,7 +10256,7 @@ const I18N = {
     helpTabActive: "Идэвхтэй хяналтын жагсаалт. Түүнд хамаарах тэмдэглэлүүд доор харагдана.\n=> Засварлах горимд орохын тулд: {dblclick}.\n=> Бусад табуудын дунд байрлалыг нь өөрчлөхийн тулд дараад чирнэ үү.",
     helpTabInactive: "Идэвхгүй хяналтын жагсаалт.\n=> Идэвхжүүлэхийн тулд: {click}. Тэгвэл түүнд хамаарах тэмдэглэлүүд доор харагдана.\n=> Засварлах горимд орохын тулд: {dblclick}.\n=> Бусад табуудын дунд байрлалыг нь өөрчлөхийн тулд дараад чирнэ үү.",
     helpTabAdd: "Шинэ хяналтын жагсаалтад зориулж шинэ таб нэмэхийн тулд дарна уу.\nДараа нь нэрийг нь солих, агуулгыг нь өөрчлөх, устгах боломжтой.",
-    helpTile: "Хавтан дээр таны тэмдэглэлийн үндсэн параметрүүд болон арилжааны өгөгдөл харагдана. Дэлгэрэнгүйг доорх «Өгөгдлийн байршлын схем» хэсгээс үзнэ үү.\n=> Энэ валютын хослолын шинжилгээний хэрэгсэлтэй том график нээхийн тулд хавтангийн зүүн хэсэг дээр: {click}.\n=> Энэ валютын хослолын захиалгын ном, гүйлгээний жагсаалт, зах зээлийн гүний диаграммыг нээхийн тулд хавтангийн дунд хэсэг (арай цайвар дэвсгэр) дээр: {click}.\n=> Хугацааг өөрчлөхийн тулд мини график дээр: {click}. Бүх арилжааны өгөгдөл, өнгө нь сонгосон хугацаанд хамаарна. Тээглүүр нь одоо сонгосон хугацааг та салгатал түгжиж өгнө.\n=> Засварлах горимд орохын тулд: {dblclick}.\n=> Энэ хавтангийн бусад хавтангуудын дундах байрлалыг өөрчлөхийн тулд дараад чирнэ үү.",
+    helpTile: "Хавтан дээр таны тэмдэглэлийн үндсэн параметрүүд болон арилжааны өгөгдөл харагдана. Дэлгэрэнгүйг доорх «Өгөгдлийн байршлын схем» хэсгээс үзнэ үү.\n=> Энэ валютын хослолын шинжилгээний хэрэгсэлтэй том график нээхийн тулд хавтангийн зүүн хэсэг ({chart} тэмдэгтэй хэсэг) дээр: {click}.\n=> Энэ валютын хослолын захиалгын ном, гүйлгээний жагсаалт, зах зээлийн гүний диаграммыг нээхийн тулд хавтангийн дунд хэсэг (арай цайвар дэвсгэр, {book} тэмдэгтэй хэсэг) дээр: {click}.\n=> Хугацааг өөрчлөхийн тулд мини график дээр: {click}. Бүх арилжааны өгөгдөл, өнгө нь сонгосон хугацаанд хамаарна. Тээглүүр нь одоо сонгосон хугацааг та салгатал түгжиж өгнө.\n=> Засварлах горимд орохын тулд: {dblclick}.\n=> Энэ хавтангийн бусад хавтангуудын дундах байрлалыг өөрчлөхийн тулд дараад чирнэ үү.",
     helpWelcome: "Тавтай морил!\nЭнэ хэсэгт энэ үйлчилгээний үндэс болсон үндсэн зарчим, хандлагыг тайлбарласан.\nШинэ төрлийн үйлчилгээ! Магадгүй хожим үүнээс онлайн үйлчилгээний шинэ чиглэл төрж, хөгжиж магадгүй. 🙂\nТовч болгон хураахын тулд {X}-г дарж, гарч ирсэн товчийг дахин дарж дэлгэнэ үү.",
     helpSchema: "Өгөгдлийн байршлын схем:\n=> таны тэмдэглэлийн үндсэн параметрүүд болон арилжааны өгөгдөл хавтан дээр хэрхэн харагдах,\n=> бүтэц, нэр томьёо, шинж чанар.\nТовч болгон хураахын тулд {X}-г дарж, гарч ирсэн товчийг дахин дарж дэлгэнэ үү.",
     helpLegal: "Энэ хэсэгт хууль зүйн мэдээлэл, холбоо барих хаяг, зохиогчийн эрхийн мэдэгдэл рүү хөтлөх холбоосууд байна.\nТовч болгон хураахын тулд {X}-г дарж, гарч ирсэн товчийг дахин дарж дэлгэнэ үү.",
@@ -10341,9 +10353,9 @@ const I18N = {
     schemaLine2: 'O número de notas e de listas de observação é ilimitado.',
     schemaLine3: 'As notas são mostradas em cartões; as listas de observação — em separadores.',
     schemaLine4: 'Você pode sempre alterar qualquer parâmetro, copiar, mover ou excluir — como arquivos e pastas.',
-    schemaLine5: '{click} na metade esquerda de um cartão para abrir um gráfico grande com ferramentas analíticas para este par de moedas (vários tipos de marcação, Fibonacci, Elliott, indicadores, osciladores etc.).',
+    schemaLine5: '{click} na metade esquerda de um cartão (área com {chart}) para abrir um gráfico grande com ferramentas analíticas para este par de moedas (vários tipos de marcação, Fibonacci, Elliott, indicadores, osciladores etc.).',
     schemaLine6: 'Não limitamos o número de gráficos grandes de cada cartão nem o de ferramentas analíticas em cada um deles. Você também pode criar ferramentas próprias sem limite e importar e exportar conjuntos de análise.',
-    schemaLineMid: '{click} na parte central do bloco (fundo um pouco mais claro) para abrir o livro de ofertas, a lista de negociações e o diagrama de profundidade deste par de moedas.',
+    schemaLineMid: '{click} na parte central do bloco (fundo um pouco mais claro, área com {book}) para abrir o livro de ofertas, a lista de negociações e o diagrama de profundidade deste par de moedas.',
     schemaLine7: 'O livro de ofertas, a lista de negociações e o diagrama de profundidade são oferecidos em todo o volume que a bolsa pode fornecer em tempo real.',
     schemaClosing: 'Procuramos deixar a interface o mais flexível e prática possível.',
     sloganBottom: 'Cotações de criptomoedas',
@@ -10475,7 +10487,7 @@ const I18N = {
     helpTabActive: "A lista de observação ativa. As notas que pertencem a ela são exibidas abaixo.\n=> {dblclick} para passar ao modo de edição.\n=> Mantenha pressionado e arraste para mudar a posição entre as outras abas.",
     helpTabInactive: "Uma lista de observação inativa.\n=> {click} para ativá-la. Suas notas serão então exibidas abaixo.\n=> {dblclick} para passar ao modo de edição.\n=> Mantenha pressionado e arraste para mudar a posição entre as outras abas.",
     helpTabAdd: "Toque para adicionar uma nova aba para uma nova lista de observação.\nDepois você poderá renomeá-la, alterar o conteúdo ou excluí-la.",
-    helpTile: "O bloco mostra os principais parâmetros e os dados de negociação da sua nota. Para detalhes, veja a seção “Diagrama de disposição dos dados” abaixo.\n=> {click} na parte esquerda do bloco para abrir um gráfico grande com ferramentas analíticas para este par de moedas.\n=> {click} na parte central do bloco (fundo um pouco mais claro) para abrir o livro de ofertas, a lista de negociações e o diagrama de profundidade deste par de moedas.\n=> {click} no minigráfico para mudar o período. Todos os dados de negociação e cores são exibidos para o período selecionado. O alfinete fixa o período selecionado até você soltá-lo.\n=> {dblclick} para passar ao modo de edição.\n=> Mantenha pressionado e arraste para mudar a posição deste bloco entre os outros.",
+    helpTile: "O bloco mostra os principais parâmetros e os dados de negociação da sua nota. Para detalhes, veja a seção “Diagrama de disposição dos dados” abaixo.\n=> {click} na parte esquerda do bloco (área com {chart}) para abrir um gráfico grande com ferramentas analíticas para este par de moedas.\n=> {click} na parte central do bloco (fundo um pouco mais claro, área com {book}) para abrir o livro de ofertas, a lista de negociações e o diagrama de profundidade deste par de moedas.\n=> {click} no minigráfico para mudar o período. Todos os dados de negociação e cores são exibidos para o período selecionado. O alfinete fixa o período selecionado até você soltá-lo.\n=> {dblclick} para passar ao modo de edição.\n=> Mantenha pressionado e arraste para mudar a posição deste bloco entre os outros.",
     helpWelcome: "Boas-vindas!\nEsta seção descreve os princípios e abordagens principais nos quais este serviço se baseia.\nUm serviço de um novo tipo! Talvez dele surja e se desenvolva, no futuro, uma nova linha de serviços online. 🙂\nToque em {X} para recolhê-la em um botão e toque no botão que aparece para expandi-la novamente.",
     helpSchema: "Diagrama de disposição dos dados:\n=> como os principais parâmetros e dados de negociação da sua nota são exibidos em um bloco,\n=> estrutura, termos e propriedades.\nToque em {X} para recolhê-lo em um botão e toque no botão que aparece para expandi-lo novamente.",
     helpLegal: "Esta seção contém links para informações legais, contatos e o aviso de direitos autorais.\nToque em {X} para recolhê-la em um botão e toque no botão que aparece para expandi-la novamente.",
@@ -10572,9 +10584,9 @@ const I18N = {
     schemaLine2: 'Not ve izleme listesi sayısı sınırsızdır.',
     schemaLine3: 'Notlar karolarda, izleme listeleri sekmelerde gösterilir.',
     schemaLine4: 'Parametrelerini istediğiniz zaman değiştirebilir, kopyalayabilir, taşıyabilir veya silebilirsiniz — tıpkı dosyalar ve klasörler gibi.',
-    schemaLine5: 'Bu döviz çifti için analiz araçlarıyla büyük bir grafik açmak için karonun sol yarısına {click} (çeşitli işaretleme türleri, Fibonacci, Elliott, göstergeler, osilatörler vb.).',
+    schemaLine5: 'Bu döviz çifti için analiz araçlarıyla büyük bir grafik açmak için karonun sol yarısına ({chart} simgeli alan) {click} (çeşitli işaretleme türleri, Fibonacci, Elliott, göstergeler, osilatörler vb.).',
     schemaLine6: 'Her karo için büyük grafik sayısını da, her birindeki analiz aracı sayısını da sınırlamıyoruz. Ayrıca sınırsız sayıda özel araç oluşturabilir, analiz setlerini içe ve dışa aktarabilirsiniz.',
-    schemaLineMid: 'Bu döviz çifti için emir defterini, işlem listesini ve derinlik grafiğini açmak için kutucuğun orta kısmına (biraz daha açık arka plan) {click}.',
+    schemaLineMid: 'Bu döviz çifti için emir defterini, işlem listesini ve derinlik grafiğini açmak için kutucuğun orta kısmına (biraz daha açık arka plan, {book} simgeli alan) {click}.',
     schemaLine7: 'Emir defteri, işlem listesi ve derinlik grafiği, borsanın gerçek zamanlı olarak sağlayabildiği tüm hacimde sunulur.',
     schemaClosing: 'Arayüzü olabildiğince esnek ve kullanışlı yapmaya çalıştık.',
     sloganBottom: 'Kripto Para Kurları',
@@ -10707,7 +10719,7 @@ const I18N = {
     helpTabActive: "Etkin izleme listesi. Ona ait notlar aşağıda gösterilir.\n=> Düzenleme moduna geçmek için {dblclick}.\n=> Diğer sekmeler arasındaki konumunu değiştirmek için basılı tutup sürükleyin.",
     helpTabInactive: "Etkin olmayan bir izleme listesi.\n=> Etkinleştirmek için {click}. Ona ait notlar o zaman aşağıda gösterilir.\n=> Düzenleme moduna geçmek için {dblclick}.\n=> Diğer sekmeler arasındaki konumunu değiştirmek için basılı tutup sürükleyin.",
     helpTabAdd: "Yeni bir izleme listesi için yeni bir sekme eklemek üzere dokunun.\nDaha sonra yeniden adlandırabilir, içeriğini değiştirebilir veya silebilirsiniz.",
-    helpTile: "Kutucuk, notunuzun ana parametrelerini ve işlem verilerini gösterir. Ayrıntılar için aşağıdaki “Veri yerleşim şeması” bölümüne bakın.\n=> Bu döviz çifti için analiz araçlarıyla büyük bir grafik açmak için kutucuğun sol kısmına {click}.\n=> Bu döviz çifti için emir defterini, işlem listesini ve derinlik grafiğini açmak için kutucuğun orta kısmına (biraz daha açık arka plan) {click}.\n=> Dönemi değiştirmek için mini grafiğe {click}. Tüm işlem verileri ve renkler seçili dönem için gösterilir. İğne, seçili dönemi siz kaldırana kadar sabitler.\n=> Düzenleme moduna geçmek için {dblclick}.\n=> Bu kutucuğun diğer kutucuklar arasındaki konumunu değiştirmek için basılı tutup sürükleyin.",
+    helpTile: "Kutucuk, notunuzun ana parametrelerini ve işlem verilerini gösterir. Ayrıntılar için aşağıdaki “Veri yerleşim şeması” bölümüne bakın.\n=> Bu döviz çifti için analiz araçlarıyla büyük bir grafik açmak için kutucuğun sol kısmına ({chart} simgeli alan) {click}.\n=> Bu döviz çifti için emir defterini, işlem listesini ve derinlik grafiğini açmak için kutucuğun orta kısmına (biraz daha açık arka plan, {book} simgeli alan) {click}.\n=> Dönemi değiştirmek için mini grafiğe {click}. Tüm işlem verileri ve renkler seçili dönem için gösterilir. İğne, seçili dönemi siz kaldırana kadar sabitler.\n=> Düzenleme moduna geçmek için {dblclick}.\n=> Bu kutucuğun diğer kutucuklar arasındaki konumunu değiştirmek için basılı tutup sürükleyin.",
     helpWelcome: "Hoş geldiniz!\nBu bölüm, bu hizmetin dayandığı temel ilkeleri ve yaklaşımları anlatır.\nYeni türde bir hizmet! Belki ileride bundan yeni bir çevrim içi hizmet alanı doğup gelişecektir. 🙂\nDüğmeye daraltmak için {X} öğesine, yeniden genişletmek için beliren düğmeye dokunun.",
     helpSchema: "Veri yerleşim şeması:\n=> notunuzun ana parametrelerinin ve işlem verilerinin kutucukta nasıl gösterildiği,\n=> yapı, terimler ve özellikler.\nDüğmeye daraltmak için {X} öğesine, yeniden genişletmek için beliren düğmeye dokunun.",
     helpLegal: "Bu bölüm; yasal bilgilere, iletişim bilgilerine ve telif hakkı bildirimine giden bağlantıları içerir.\nDüğmeye daraltmak için {X} öğesine, yeniden genişletmek için beliren düğmeye dokunun.",
@@ -10804,9 +10816,9 @@ const I18N = {
     schemaLine2: 'Кількість нотаток і списків спостереження необмежена.',
     schemaLine3: 'Нотатки відображаються на плитках, списки спостереження — на вкладках.',
     schemaLine4: 'Їм завжди можна змінювати будь-які параметри, копіювати, переміщати, видаляти — подібно до файлів і папок.',
-    schemaLine5: '{click} по лівій половині плитки, щоб відкрити для цієї валютної пари великий графік з аналітичними інструментами (різні види розмітки, Фібоначчі, Еліотт, індикатори, осцилятори тощо).',
+    schemaLine5: '{click} по лівій половині плитки (область зі значком {chart}), щоб відкрити для цієї валютної пари великий графік з аналітичними інструментами (різні види розмітки, Фібоначчі, Еліотт, індикатори, осцилятори тощо).',
     schemaLine6: 'Ми не обмежуємо кількість великих графіків для кожної плитки, як і кількість різних аналітичних інструментів на будь-якому з них. Також Ви можете необмежено створювати користувацькі інструменти, імпортувати й експортувати набори аналітики.',
-    schemaLineMid: '{click} по середній частині плитки (дещо світліший фон), щоб відкрити для цієї валютної пари книгу ордерів, угод, діаграму глибини.',
+    schemaLineMid: '{click} по середній частині плитки (дещо світліший фон, область зі значком {book}), щоб відкрити для цієї валютної пари книгу ордерів, угод, діаграму глибини.',
     schemaLine7: 'Книга ордерів, угод, діаграма глибини надаються в повному обсязі, який можливо отримати від біржі в реальному часі.',
     schemaClosing: 'Ми намагалися надати інтерфейсу максимальну гнучкість і зручність.',
     sloganBottom: 'Курси криптовалют',
@@ -10938,7 +10950,7 @@ const I18N = {
     helpTabActive: "Активний список спостереження. Нотатки, що йому належать, відображено нижче.\n=> {dblclick}, щоб перейти в режим редагування.\n=> Затисніть і тягніть, щоб змінити розташування серед інших вкладок.",
     helpTabInactive: "Неактивний список спостереження.\n=> {click}, щоб зробити його активним. Тоді нотатки, що йому належать, відобразяться нижче.\n=> {dblclick}, щоб перейти в режим редагування.\n=> Затисніть і тягніть, щоб змінити розташування серед інших вкладок.",
     helpTabAdd: "Натисніть, щоб додати нову вкладку для нового списку спостереження.\nЇї згодом можна буде перейменувати, змінити вміст, видалити.",
-    helpTile: "На плитці відображено основні параметри та торгові дані за вашою нотаткою. Докладніше дивіться в розділі «Схема розміщення даних» нижче.\n=> {click} по лівій частині плитки, щоб відкрити для цієї валютної пари великий графік з аналітичними інструментами.\n=> {click} по середній частині плитки (дещо світліший фон), щоб відкрити для цієї валютної пари книгу ордерів, угод, діаграму глибини.\n=> {click} на міні-графіку, щоб змінити період. Усі торгові дані та кольори відображаються стосовно саме обраного періоду. Шпилька фіксує нині обраний період, доки її не зніміть.\n=> {dblclick}, щоб перейти в режим редагування.\n=> Затисніть і тягніть, щоб змінити розташування цієї плитки серед інших плиток.",
+    helpTile: "На плитці відображено основні параметри та торгові дані за вашою нотаткою. Докладніше дивіться в розділі «Схема розміщення даних» нижче.\n=> {click} по лівій частині плитки (область зі значком {chart}), щоб відкрити для цієї валютної пари великий графік з аналітичними інструментами.\n=> {click} по середній частині плитки (дещо світліший фон, область зі значком {book}), щоб відкрити для цієї валютної пари книгу ордерів, угод, діаграму глибини.\n=> {click} на міні-графіку, щоб змінити період. Усі торгові дані та кольори відображаються стосовно саме обраного періоду. Шпилька фіксує нині обраний період, доки її не зніміть.\n=> {dblclick}, щоб перейти в режим редагування.\n=> Затисніть і тягніть, щоб змінити розташування цієї плитки серед інших плиток.",
     helpWelcome: "Ласкаво просимо!\nУ цьому розділі описано основні принципи та підходи, покладені в основу цього сервісу.\nСервіс нового типу! Можливо, згодом із цього виникне й розвинеться новий напрям онлайн-сервісів. 🙂\nНатисніть {X}, щоб згорнути під кнопку, а кнопку, що з’явилася, — щоб розгорнути.",
     helpSchema: "Схема розміщення даних:\n=> відображення на плитці основних параметрів та торгових даних за вашою нотаткою,\n=> структура, терміни та властивості.\nНатисніть {X}, щоб згорнути під кнопку, а кнопку, що з’явилася, — щоб розгорнути.",
     helpLegal: "Розділ містить посилання на правову інформацію, контакти та копірайт.\nНатисніть {X}, щоб згорнути під кнопку, а кнопку, що з’явилася, — щоб розгорнути.",
@@ -11035,9 +11047,9 @@ const I18N = {
     schemaLine2: 'Số lượng ghi chú và danh sách theo dõi không giới hạn.',
     schemaLine3: 'Ghi chú hiển thị trên ô, danh sách theo dõi — trên tab.',
     schemaLine4: 'Bạn luôn có thể thay đổi mọi tham số, sao chép, di chuyển hoặc xóa — giống như tệp và thư mục.',
-    schemaLine5: '{click} vào nửa bên trái của ô để mở biểu đồ lớn có công cụ phân tích cho cặp tiền này (nhiều kiểu đánh dấu, Fibonacci, Elliott, chỉ báo, bộ dao động, v.v.).',
+    schemaLine5: '{click} vào nửa bên trái của ô (vùng có biểu tượng {chart}) để mở biểu đồ lớn có công cụ phân tích cho cặp tiền này (nhiều kiểu đánh dấu, Fibonacci, Elliott, chỉ báo, bộ dao động, v.v.).',
     schemaLine6: 'Chúng tôi không giới hạn số lượng biểu đồ lớn cho mỗi ô, cũng như số lượng công cụ phân tích trên từng biểu đồ. Bạn cũng có thể tạo không giới hạn công cụ tùy chỉnh, nhập và xuất bộ phân tích.',
-    schemaLineMid: '{click} vào phần giữa của ô (nền sáng hơn một chút) để mở sổ lệnh, danh sách giao dịch và biểu đồ độ sâu của cặp tiền này.',
+    schemaLineMid: '{click} vào phần giữa của ô (nền sáng hơn một chút, vùng có biểu tượng {book}) để mở sổ lệnh, danh sách giao dịch và biểu đồ độ sâu của cặp tiền này.',
     schemaLine7: 'Sổ lệnh, danh sách giao dịch và biểu đồ độ sâu được cung cấp đầy đủ ở mức tối đa mà sàn có thể trả về theo thời gian thực.',
     schemaClosing: 'Chúng tôi đã cố gắng làm giao diện linh hoạt và tiện lợi nhất có thể.',
     sloganBottom: 'Tỷ giá tiền mã hóa',
@@ -11169,7 +11181,7 @@ const I18N = {
     helpTabActive: "Danh sách theo dõi đang hoạt động. Các ghi chú thuộc danh sách này được hiển thị bên dưới.\n=> {dblclick} để chuyển sang chế độ chỉnh sửa.\n=> Nhấn giữ và kéo để đổi vị trí giữa các tab khác.",
     helpTabInactive: "Danh sách theo dõi không hoạt động.\n=> {click} để kích hoạt. Khi đó các ghi chú thuộc danh sách sẽ hiển thị bên dưới.\n=> {dblclick} để chuyển sang chế độ chỉnh sửa.\n=> Nhấn giữ và kéo để đổi vị trí giữa các tab khác.",
     helpTabAdd: "Nhấn để thêm một tab mới cho một danh sách theo dõi mới.\nSau này bạn có thể đổi tên, thay đổi nội dung hoặc xóa nó.",
-    helpTile: "Ô hiển thị các thông số chính và dữ liệu giao dịch của ghi chú. Chi tiết xem ở mục “Sơ đồ bố cục dữ liệu” bên dưới.\n=> {click} vào phần bên trái của ô để mở biểu đồ lớn có công cụ phân tích cho cặp tiền này.\n=> {click} vào phần giữa của ô (nền sáng hơn một chút) để mở sổ lệnh, danh sách giao dịch và biểu đồ độ sâu của cặp tiền này.\n=> {click} vào biểu đồ mini để đổi khoảng thời gian. Mọi dữ liệu giao dịch và màu sắc đều hiển thị theo khoảng thời gian đã chọn. Ghim giữ cố định khoảng thời gian đang chọn cho đến khi bạn bỏ ghim.\n=> {dblclick} để chuyển sang chế độ chỉnh sửa.\n=> Nhấn giữ và kéo để đổi vị trí của ô này giữa các ô khác.",
+    helpTile: "Ô hiển thị các thông số chính và dữ liệu giao dịch của ghi chú. Chi tiết xem ở mục “Sơ đồ bố cục dữ liệu” bên dưới.\n=> {click} vào phần bên trái của ô (vùng có biểu tượng {chart}) để mở biểu đồ lớn có công cụ phân tích cho cặp tiền này.\n=> {click} vào phần giữa của ô (nền sáng hơn một chút, vùng có biểu tượng {book}) để mở sổ lệnh, danh sách giao dịch và biểu đồ độ sâu của cặp tiền này.\n=> {click} vào biểu đồ mini để đổi khoảng thời gian. Mọi dữ liệu giao dịch và màu sắc đều hiển thị theo khoảng thời gian đã chọn. Ghim giữ cố định khoảng thời gian đang chọn cho đến khi bạn bỏ ghim.\n=> {dblclick} để chuyển sang chế độ chỉnh sửa.\n=> Nhấn giữ và kéo để đổi vị trí của ô này giữa các ô khác.",
     helpWelcome: "Chào mừng!\nMục này mô tả các nguyên tắc và cách tiếp cận chính làm nền tảng cho dịch vụ này.\nMột loại dịch vụ mới! Biết đâu từ đây sẽ hình thành và phát triển một hướng dịch vụ trực tuyến mới. 🙂\nNhấn {X} để thu gọn thành nút, và nhấn nút xuất hiện để mở rộng lại.",
     helpSchema: "Sơ đồ bố cục dữ liệu:\n=> cách các thông số chính và dữ liệu giao dịch của ghi chú được hiển thị trên ô,\n=> cấu trúc, thuật ngữ và thuộc tính.\nNhấn {X} để thu gọn thành nút, và nhấn nút xuất hiện để mở rộng lại.",
     helpLegal: "Mục này chứa liên kết tới thông tin pháp lý, liên hệ và thông báo bản quyền.\nNhấn {X} để thu gọn thành nút, và nhấn nút xuất hiện để mở rộng lại.",
@@ -11268,9 +11280,9 @@ const I18N = {
     schemaLine2: 'Muistiinpanojen ja seurantalistojen määrä on rajaton.',
     schemaLine3: 'Muistiinpanot näkyvät ruutuina, seurantalistat — välilehdillä.',
     schemaLine4: 'Voit aina muokata mitä tahansa niiden asetuksia, kopioida, siirtää tai poistaa ne — kuten tiedostoja ja kansioita.',
-    schemaLine5: 'Avaa tämän valuuttaparin iso kaavio analyysityökaluineen: {click} ruudun vasenta puoliskoa (erilaiset merkinnät, Fibonacci, Elliott, indikaattorit, oskillaattorit jne.).',
+    schemaLine5: 'Avaa tämän valuuttaparin iso kaavio analyysityökaluineen: {click} ruudun vasenta puoliskoa ({chart}-kuvakkeella merkitty alue) (erilaiset merkinnät, Fibonacci, Elliott, indikaattorit, oskillaattorit jne.).',
     schemaLine6: 'Emme rajoita suurten kaavioiden määrää kutakin ruutua kohti emmekä analyysityökalujen määrää missään niistä. Voit myös luoda rajattomasti omia työkaluja sekä tuoda ja viedä analyysisarjoja.',
-    schemaLineMid: 'Avaa tämän valuuttaparin tilauskirja, kauppaluettelo ja markkinasyvyyskaavio: {click} ruudun keskiosaa (hieman vaaleampi tausta).',
+    schemaLineMid: 'Avaa tämän valuuttaparin tilauskirja, kauppaluettelo ja markkinasyvyyskaavio: {click} ruudun keskiosaa (hieman vaaleampi tausta, {book}-kuvakkeella merkitty alue).',
     schemaLine7: 'Tilauskirja, kauppaluettelo ja markkinasyvyyskaavio tarjotaan täysimääräisinä siltä osin kuin pörssi pystyy toimittamaan ne reaaliajassa.',
     schemaClosing: 'Pyrimme tekemään käyttöliittymästä mahdollisimman joustavan ja kätevän.',
     sloganBottom: 'Kryptovaluuttojen kurssit',
@@ -11402,7 +11414,7 @@ const I18N = {
     helpTabActive: "Aktiivinen seurantalista. Sille kuuluvat muistiinpanot näkyvät alla.\n=> Siirry muokkaustilaan: {dblclick}.\n=> Muuta sijaintia muiden välilehtien joukossa painamalla pitkään ja vetämällä.",
     helpTabInactive: "Ei-aktiivinen seurantalista.\n=> Tee siitä aktiivinen: {click}. Sille kuuluvat muistiinpanot näkyvät sitten alla.\n=> Siirry muokkaustilaan: {dblclick}.\n=> Muuta sijaintia muiden välilehtien joukossa painamalla pitkään ja vetämällä.",
     helpTabAdd: "Lisää uusi välilehti uutta seurantalistaa varten painamalla.\nVoit myöhemmin nimetä sen uudelleen, muuttaa sen sisältöä tai poistaa sen.",
-    helpTile: "Ruudussa näkyvät muistiinpanosi tärkeimmät parametrit ja kaupankäyntitiedot. Lisätietoja alla olevassa osiossa ”Tietojen rakennekaavio”.\n=> Avaa tämän valuuttaparin iso kaavio analyysityökaluineen: {click} ruudun vasenta osaa.\n=> Avaa tämän valuuttaparin tilauskirja, kauppaluettelo ja markkinasyvyyskaavio: {click} ruudun keskiosaa (hieman vaaleampi tausta).\n=> Vaihda jakso: {click} minikaaviota. Kaikki kaupankäyntitiedot ja värit näytetään valitulle jaksolle. Nasta lukitsee nyt valitun jakson, kunnes irrotat sen.\n=> Siirry muokkaustilaan: {dblclick}.\n=> Muuta tämän ruudun sijaintia muiden ruutujen joukossa painamalla pitkään ja vetämällä.",
+    helpTile: "Ruudussa näkyvät muistiinpanosi tärkeimmät parametrit ja kaupankäyntitiedot. Lisätietoja alla olevassa osiossa ”Tietojen rakennekaavio”.\n=> Avaa tämän valuuttaparin iso kaavio analyysityökaluineen: {click} ruudun vasenta osaa ({chart}-kuvakkeella merkitty alue).\n=> Avaa tämän valuuttaparin tilauskirja, kauppaluettelo ja markkinasyvyyskaavio: {click} ruudun keskiosaa (hieman vaaleampi tausta, {book}-kuvakkeella merkitty alue).\n=> Vaihda jakso: {click} minikaaviota. Kaikki kaupankäyntitiedot ja värit näytetään valitulle jaksolle. Nasta lukitsee nyt valitun jakson, kunnes irrotat sen.\n=> Siirry muokkaustilaan: {dblclick}.\n=> Muuta tämän ruudun sijaintia muiden ruutujen joukossa painamalla pitkään ja vetämällä.",
     helpWelcome: "Tervetuloa!\nTässä osiossa kuvataan tämän palvelun perusperiaatteet ja lähestymistavat.\nUudenlainen palvelu! Ehkä tästä syntyy ja kehittyy myöhemmin uusi verkkopalvelujen suunta. 🙂\nPienennä painikkeeksi painamalla {X} ja laajenna uudelleen painamalla ilmestynyttä painiketta.",
     helpSchema: "Tietojen rakennekaavio:\n=> miten muistiinpanosi tärkeimmät parametrit ja kaupankäyntitiedot näytetään ruudussa,\n=> rakenne, termit ja ominaisuudet.\nPienennä painikkeeksi painamalla {X} ja laajenna uudelleen painamalla ilmestynyttä painiketta.",
     helpLegal: "Tämä osio sisältää linkit oikeudellisiin tietoihin, yhteystietoihin ja tekijänoikeusilmoitukseen.\nPienennä painikkeeksi painamalla {X} ja laajenna uudelleen painamalla ilmestynyttä painiketta.",
@@ -11499,9 +11511,9 @@ const I18N = {
     schemaLine2: 'Piezīmju un novērošanas sarakstu skaits nav ierobežots.',
     schemaLine3: 'Piezīmes tiek rādītas flīzēs, novērošanas saraksti — cilnēs.',
     schemaLine4: 'Jūs vienmēr varat mainīt jebkuru to parametru, kopēt, pārvietot vai dzēst — gluži kā failus un mapes.',
-    schemaLine5: '{click} uz flīzes kreisās puses, lai atvērtu šim valūtu pārim lielu grafiku ar analīzes rīkiem (dažādi atzīmēšanas veidi, Fibonači, Eliots, indikatori, oscilatori u. c.).',
+    schemaLine5: '{click} uz flīzes kreisās puses (apgabals ar {chart} ikonu), lai atvērtu šim valūtu pārim lielu grafiku ar analīzes rīkiem (dažādi atzīmēšanas veidi, Fibonači, Eliots, indikatori, oscilatori u. c.).',
     schemaLine6: 'Mēs neierobežojam lielo grafiku skaitu katrai flīzei, kā arī analīzes rīku skaitu katrā no tiem. Varat arī neierobežoti izveidot savus rīkus, importēt un eksportēt analīzes komplektus.',
-    schemaLineMid: '{click} uz flīzes vidējās daļas (nedaudz gaišāks fons), lai atvērtu šī valūtu pāra pasūtījumu grāmatu, darījumu sarakstu un tirgus dziļuma diagrammu.',
+    schemaLineMid: '{click} uz flīzes vidējās daļas (nedaudz gaišāks fons, apgabals ar {book} ikonu), lai atvērtu šī valūtu pāra pasūtījumu grāmatu, darījumu sarakstu un tirgus dziļuma diagrammu.',
     schemaLine7: 'Pasūtījumu grāmata, darījumu saraksts un tirgus dziļuma diagramma tiek sniegti pilnā apjomā, ko birža spēj nodrošināt reāllaikā.',
     schemaClosing: 'Mēs centāmies padarīt saskarni pēc iespējas elastīgāku un ērtāku.',
     sloganBottom: 'Kriptovalūtu kursi',
@@ -11633,7 +11645,7 @@ const I18N = {
     helpTabActive: "Aktīvais vērošanas saraksts. Tam piederošās piezīmes ir redzamas zemāk.\n=> {dblclick}, lai pārietu rediģēšanas režīmā.\n=> Turiet nospiestu un velciet, lai mainītu tā vietu starp citām cilnēm.",
     helpTabInactive: "Neaktīvs vērošanas saraksts.\n=> {click}, lai to aktivizētu. Tad tam piederošās piezīmes tiks rādītas zemāk.\n=> {dblclick}, lai pārietu rediģēšanas režīmā.\n=> Turiet nospiestu un velciet, lai mainītu tā vietu starp citām cilnēm.",
     helpTabAdd: "Nospiediet, lai pievienotu jaunu cilni jaunam vērošanas sarakstam.\nVēlāk to varēs pārdēvēt, mainīt tās saturu vai dzēst.",
-    helpTile: "Flīzē ir redzami jūsu piezīmes galvenie parametri un tirdzniecības dati. Sīkāk skatiet zemāk sadaļā “Datu izvietojuma shēma”.\n=> {click} uz flīzes kreisās daļas, lai atvērtu šim valūtu pārim lielu grafiku ar analīzes rīkiem.\n=> {click} uz flīzes vidējās daļas (nedaudz gaišāks fons), lai atvērtu šī valūtu pāra pasūtījumu grāmatu, darījumu sarakstu un tirgus dziļuma diagrammu.\n=> {click} uz minigrafika, lai mainītu periodu. Visi tirdzniecības dati un krāsas tiek rādīti tieši atlasītajam periodam. Piespraude fiksē pašlaik atlasīto periodu, līdz to noņemat.\n=> {dblclick}, lai pārietu rediģēšanas režīmā.\n=> Turiet nospiestu un velciet, lai mainītu šīs flīzes vietu starp citām flīzēm.",
+    helpTile: "Flīzē ir redzami jūsu piezīmes galvenie parametri un tirdzniecības dati. Sīkāk skatiet zemāk sadaļā “Datu izvietojuma shēma”.\n=> {click} uz flīzes kreisās daļas (apgabals ar {chart} ikonu), lai atvērtu šim valūtu pārim lielu grafiku ar analīzes rīkiem.\n=> {click} uz flīzes vidējās daļas (nedaudz gaišāks fons, apgabals ar {book} ikonu), lai atvērtu šī valūtu pāra pasūtījumu grāmatu, darījumu sarakstu un tirgus dziļuma diagrammu.\n=> {click} uz minigrafika, lai mainītu periodu. Visi tirdzniecības dati un krāsas tiek rādīti tieši atlasītajam periodam. Piespraude fiksē pašlaik atlasīto periodu, līdz to noņemat.\n=> {dblclick}, lai pārietu rediģēšanas režīmā.\n=> Turiet nospiestu un velciet, lai mainītu šīs flīzes vietu starp citām flīzēm.",
     helpWelcome: "Laipni lūdzam!\nŠajā sadaļā aprakstīti galvenie principi un pieejas, uz kurām balstās šis pakalpojums.\nJauna veida pakalpojums! Iespējams, vēlāk no tā izaugs un attīstīsies jauns tiešsaistes pakalpojumu virziens. 🙂\nNospiediet {X}, lai sakļautu sadaļu pogā, un nospiediet parādījušos pogu, lai to atkal izvērstu.",
     helpSchema: "Datu izvietojuma shēma:\n=> kā flīzē tiek rādīti jūsu piezīmes galvenie parametri un tirdzniecības dati,\n=> struktūra, termini un īpašības.\nNospiediet {X}, lai sakļautu sadaļu pogā, un nospiediet parādījušos pogu, lai to atkal izvērstu.",
     helpLegal: "Šajā sadaļā ir saites uz juridisko informāciju, kontaktiem un autortiesību paziņojumu.\nNospiediet {X}, lai sakļautu sadaļu pogā, un nospiediet parādījušos pogu, lai to atkal izvērstu.",
@@ -11731,9 +11743,9 @@ const I18N = {
     schemaLine2: 'Liczba notatek i list obserwacji jest nieograniczona.',
     schemaLine3: 'Notatki widać na kafelkach, listy obserwacji — na zakładkach.',
     schemaLine4: 'Zawsze możesz zmienić ich dowolne parametry, skopiować, przenieść lub usunąć — jak pliki i foldery.',
-    schemaLine5: '{click} lewą połowę kafelka, aby otworzyć dla tej pary walutowej duży wykres z narzędziami analitycznymi (różne rodzaje oznaczeń, Fibonacci, Elliott, wskaźniki, oscylatory itp.).',
+    schemaLine5: '{click} lewą połowę kafelka (obszar z ikoną {chart}), aby otworzyć dla tej pary walutowej duży wykres z narzędziami analitycznymi (różne rodzaje oznaczeń, Fibonacci, Elliott, wskaźniki, oscylatory itp.).',
     schemaLine6: 'Nie ograniczamy liczby dużych wykresów dla każdego kafelka ani liczby narzędzi analitycznych na każdym z nich. Możesz też tworzyć bez limitu własne narzędzia oraz importować i eksportować zestawy analiz.',
-    schemaLineMid: '{click} środkową część kafelka (nieco jaśniejsze tło), aby otworzyć dla tej pary walutowej arkusz zleceń, listę transakcji i wykres głębokości rynku.',
+    schemaLineMid: '{click} środkową część kafelka (nieco jaśniejsze tło, obszar z ikoną {book}), aby otworzyć dla tej pary walutowej arkusz zleceń, listę transakcji i wykres głębokości rynku.',
     schemaLine7: 'Arkusz zleceń, lista transakcji i wykres głębokości rynku są udostępniane w pełnym zakresie, jaki giełda może dostarczyć w czasie rzeczywistym.',
     schemaClosing: 'Staraliśmy się, by interfejs był jak najbardziej elastyczny i wygodny.',
     sloganBottom: 'Kursy kryptowalut',
@@ -11865,7 +11877,7 @@ const I18N = {
     helpTabActive: "Aktywna lista obserwowanych. Należące do niej notatki są wyświetlone poniżej.\n=> {dblclick}, aby przejść do trybu edycji.\n=> Przytrzymaj i przeciągnij, aby zmienić jej położenie wśród innych zakładek.",
     helpTabInactive: "Nieaktywna lista obserwowanych.\n=> {click}, aby ją aktywować. Należące do niej notatki zostaną wtedy wyświetlone poniżej.\n=> {dblclick}, aby przejść do trybu edycji.\n=> Przytrzymaj i przeciągnij, aby zmienić jej położenie wśród innych zakładek.",
     helpTabAdd: "Naciśnij, aby dodać nową zakładkę dla nowej listy obserwowanych.\nPóźniej będzie można zmienić jej nazwę, zawartość lub ją usunąć.",
-    helpTile: "Kafelek pokazuje główne parametry i dane handlowe Twojej notatki. Szczegóły znajdziesz w sekcji „Schemat rozmieszczenia danych” poniżej.\n=> {click} lewą część kafelka, aby otworzyć dla tej pary walutowej duży wykres z narzędziami analitycznymi.\n=> {click} środkową część kafelka (nieco jaśniejsze tło), aby otworzyć dla tej pary walutowej arkusz zleceń, listę transakcji i wykres głębokości rynku.\n=> {click} minywykres, aby zmienić okres. Wszystkie dane handlowe i kolory są pokazywane dla wybranego okresu. Pinezka blokuje aktualnie wybrany okres, dopóki jej nie odepniesz.\n=> {dblclick}, aby przejść do trybu edycji.\n=> Przytrzymaj i przeciągnij, aby zmienić położenie tego kafelka wśród innych kafelków.",
+    helpTile: "Kafelek pokazuje główne parametry i dane handlowe Twojej notatki. Szczegóły znajdziesz w sekcji „Schemat rozmieszczenia danych” poniżej.\n=> {click} lewą część kafelka (obszar z ikoną {chart}), aby otworzyć dla tej pary walutowej duży wykres z narzędziami analitycznymi.\n=> {click} środkową część kafelka (nieco jaśniejsze tło, obszar z ikoną {book}), aby otworzyć dla tej pary walutowej arkusz zleceń, listę transakcji i wykres głębokości rynku.\n=> {click} minywykres, aby zmienić okres. Wszystkie dane handlowe i kolory są pokazywane dla wybranego okresu. Pinezka blokuje aktualnie wybrany okres, dopóki jej nie odepniesz.\n=> {dblclick}, aby przejść do trybu edycji.\n=> Przytrzymaj i przeciągnij, aby zmienić położenie tego kafelka wśród innych kafelków.",
     helpWelcome: "Witamy!\nW tej sekcji opisano główne zasady i podejścia, na których opiera się ta usługa.\nUsługa nowego typu! Być może z czasem wyłoni się z niej i rozwinie nowy kierunek usług online. 🙂\nNaciśnij {X}, aby zwinąć sekcję do przycisku, a następnie naciśnij pojawiający się przycisk, aby ją ponownie rozwinąć.",
     helpSchema: "Schemat rozmieszczenia danych:\n=> jak główne parametry i dane handlowe Twojej notatki są pokazane na kafelku,\n=> struktura, terminy i właściwości.\nNaciśnij {X}, aby zwinąć sekcję do przycisku, a następnie naciśnij pojawiający się przycisk, aby ją ponownie rozwinąć.",
     helpLegal: "Ta sekcja zawiera łącza do informacji prawnych, kontaktu i informacji o prawach autorskich.\nNaciśnij {X}, aby zwinąć sekcję do przycisku, a następnie naciśnij pojawiający się przycisk, aby ją ponownie rozwinąć.",
@@ -11962,9 +11974,9 @@ const I18N = {
     schemaLine2: 'Idadi ya madokezo na orodha za ufuatiliaji haina kikomo.',
     schemaLine3: 'Madokezo huonyeshwa kwenye vigae, orodha za ufuatiliaji — kwenye vichupo.',
     schemaLine4: 'Unaweza kila wakati kubadilisha vigezo vyake vyovyote, kunakili, kuhamisha au kufuta — kama faili na folda.',
-    schemaLine5: '{click} nusu ya kushoto ya kigae ili kufungua chati kubwa yenye zana za uchambuzi kwa jozi hii ya sarafu (aina mbalimbali za alama, Fibonacci, Elliott, viashiria, oscillator n.k.).',
+    schemaLine5: '{click} nusu ya kushoto ya kigae (eneo lenye {chart}) ili kufungua chati kubwa yenye zana za uchambuzi kwa jozi hii ya sarafu (aina mbalimbali za alama, Fibonacci, Elliott, viashiria, oscillator n.k.).',
     schemaLine6: 'Hatuweki kikomo kwa idadi ya chati kubwa za kila kigae, wala idadi ya zana za uchambuzi kwenye kila moja. Unaweza pia kuunda zana zako bila kikomo, na kuingiza na kuhamisha seti za uchambuzi.',
-    schemaLineMid: '{click} sehemu ya kati ya kigae (mandharinyuma nyepesi kidogo) ili kufungua kitabu cha oda, orodha ya biashara na mchoro wa kina cha soko kwa jozi hii ya sarafu.',
+    schemaLineMid: '{click} sehemu ya kati ya kigae (mandharinyuma nyepesi kidogo, eneo lenye {book}) ili kufungua kitabu cha oda, orodha ya biashara na mchoro wa kina cha soko kwa jozi hii ya sarafu.',
     schemaLine7: 'Kitabu cha oda, orodha ya biashara na mchoro wa kina cha soko hutolewa kwa ukamilifu wote ambao soko linaweza kutoa kwa wakati halisi.',
     schemaClosing: 'Tulijitahidi kuifanya kiolesura kiwe rahisi kubadilika na rahisi kutumia iwezekanavyo.',
     sloganBottom: 'Viwango vya Sarafu za Kripto',
@@ -12096,7 +12108,7 @@ const I18N = {
     helpTabActive: "Orodha ya ufuatiliaji inayotumika. Madokezo yake yanaonyeshwa hapa chini.\n=> {dblclick} ili kuingia kwenye hali ya kuhariri.\n=> Shikilia na buruta ili kubadilisha nafasi yake kati ya vichupo vingine.",
     helpTabInactive: "Orodha ya ufuatiliaji isiyotumika.\n=> {click} ili kuifanya itumike. Kisha madokezo yake yataonyeshwa hapa chini.\n=> {dblclick} ili kuingia kwenye hali ya kuhariri.\n=> Shikilia na buruta ili kubadilisha nafasi yake kati ya vichupo vingine.",
     helpTabAdd: "Bonyeza ili kuongeza kichupo kipya cha orodha mpya ya ufuatiliaji.\nBaadaye utaweza kukipa jina jipya, kubadilisha maudhui yake, au kukifuta.",
-    helpTile: "Kigae kinaonyesha vigezo vikuu na data ya biashara ya dokezo lako. Kwa maelezo zaidi, tazama sehemu ya \"Mchoro wa mpangilio wa data\" hapa chini.\n=> {click} sehemu ya kushoto ya kigae ili kufungua chati kubwa yenye zana za uchambuzi kwa jozi hii ya sarafu.\n=> {click} sehemu ya kati ya kigae (mandharinyuma nyepesi kidogo) ili kufungua kitabu cha oda, orodha ya biashara na mchoro wa kina cha soko kwa jozi hii ya sarafu.\n=> {click} chati ndogo ili kubadilisha kipindi. Data zote za biashara na rangi zinaonyeshwa kwa kipindi kilichochaguliwa. Pini hufunga kipindi kilichochaguliwa sasa hadi uiondoe.\n=> {dblclick} ili kuingia kwenye hali ya kuhariri.\n=> Shikilia na buruta ili kubadilisha nafasi ya kigae hiki kati ya vigae vingine.",
+    helpTile: "Kigae kinaonyesha vigezo vikuu na data ya biashara ya dokezo lako. Kwa maelezo zaidi, tazama sehemu ya \"Mchoro wa mpangilio wa data\" hapa chini.\n=> {click} sehemu ya kushoto ya kigae (eneo lenye {chart}) ili kufungua chati kubwa yenye zana za uchambuzi kwa jozi hii ya sarafu.\n=> {click} sehemu ya kati ya kigae (mandharinyuma nyepesi kidogo, eneo lenye {book}) ili kufungua kitabu cha oda, orodha ya biashara na mchoro wa kina cha soko kwa jozi hii ya sarafu.\n=> {click} chati ndogo ili kubadilisha kipindi. Data zote za biashara na rangi zinaonyeshwa kwa kipindi kilichochaguliwa. Pini hufunga kipindi kilichochaguliwa sasa hadi uiondoe.\n=> {dblclick} ili kuingia kwenye hali ya kuhariri.\n=> Shikilia na buruta ili kubadilisha nafasi ya kigae hiki kati ya vigae vingine.",
     helpWelcome: "Karibu!\nSehemu hii inaelezea kanuni na mbinu kuu zinazotegemewa na huduma hii.\nHuduma ya aina mpya! Huenda baadaye kutokana nayo kukaibuka na kukua mwelekeo mpya wa huduma za mtandaoni. 🙂\nBonyeza {X} ili kuikunja kuwa kitufe, na bonyeza kitufe kitakachoonekana ili kuipanua tena.",
     helpSchema: "Mchoro wa mpangilio wa data:\n=> jinsi vigezo vikuu na data ya biashara ya dokezo lako vinavyoonyeshwa kwenye kigae,\n=> muundo, istilahi na sifa.\nBonyeza {X} ili kuukunja kuwa kitufe, na bonyeza kitufe kitakachoonekana ili kuupanua tena.",
     helpLegal: "Sehemu hii ina viungo vya taarifa za kisheria, mawasiliano na ilani ya hakimiliki.\nBonyeza {X} ili kuikunja kuwa kitufe, na bonyeza kitufe kitakachoonekana ili kuipanua tena.",
@@ -12194,9 +12206,9 @@ const I18N = {
     schemaLine2: 'จำนวนบันทึกย่อและรายการเฝ้าดูไม่จำกัด',
     schemaLine3: 'บันทึกย่อแสดงบนไทล์ ส่วนรายการเฝ้าดูแสดงบนแท็บ',
     schemaLine4: 'คุณแก้ไขพารามิเตอร์ใดๆ คัดลอก ย้าย หรือลบได้เสมอ — เหมือนไฟล์และโฟลเดอร์',
-    schemaLine5: '{click}ที่ครึ่งซ้ายของการ์ดเพื่อเปิดกราฟขนาดใหญ่พร้อมเครื่องมือวิเคราะห์สำหรับคู่สกุลเงินนี้ (การวาดเครื่องหมายหลายแบบ, ฟีโบนัชชี, เอลเลียต, อินดิเคเตอร์, ออสซิลเลเตอร์ ฯลฯ)',
+    schemaLine5: '{click}ที่ครึ่งซ้ายของการ์ด (พื้นที่ที่มีไอคอน {chart}) เพื่อเปิดกราฟขนาดใหญ่พร้อมเครื่องมือวิเคราะห์สำหรับคู่สกุลเงินนี้ (การวาดเครื่องหมายหลายแบบ, ฟีโบนัชชี, เอลเลียต, อินดิเคเตอร์, ออสซิลเลเตอร์ ฯลฯ)',
     schemaLine6: 'เราไม่จำกัดจำนวนกราฟขนาดใหญ่ของแต่ละการ์ด และไม่จำกัดจำนวนเครื่องมือวิเคราะห์บนกราฟแต่ละอัน นอกจากนี้คุณยังสร้างเครื่องมือของตัวเองได้ไม่จำกัด และนำเข้า–ส่งออกชุดการวิเคราะห์',
-    schemaLineMid: '{click}ที่ส่วนกลางของการ์ด (พื้นหลังสว่างขึ้นเล็กน้อย) เพื่อเปิดสมุดคำสั่ง รายการซื้อขาย และแผนภาพความลึกของตลาดสำหรับคู่สกุลเงินนี้',
+    schemaLineMid: '{click}ที่ส่วนกลางของการ์ด (พื้นหลังสว่างขึ้นเล็กน้อย พื้นที่ที่มีไอคอน {book}) เพื่อเปิดสมุดคำสั่ง รายการซื้อขาย และแผนภาพความลึกของตลาดสำหรับคู่สกุลเงินนี้',
     schemaLine7: 'สมุดคำสั่ง รายการซื้อขาย และแผนภาพความลึกจะแสดงครบถ้วนตามปริมาณสูงสุดที่ตลาดซื้อขายสามารถให้ได้แบบเรียลไทม์',
     schemaClosing: 'เราตั้งใจทำให้อินเทอร์เฟซยืดหยุ่นและใช้งานสะดวกที่สุด',
     sloganBottom: 'อัตราแลกเปลี่ยนคริปโต',
@@ -12328,7 +12340,7 @@ const I18N = {
     helpTabActive: "รายการติดตามที่ใช้งานอยู่ บันทึกที่อยู่ในรายการนี้แสดงอยู่ด้านล่าง\n=> หากต้องการเข้าสู่โหมดแก้ไข ให้{dblclick}\n=> กดค้างแล้วลากเพื่อเปลี่ยนตำแหน่งระหว่างแท็บอื่นๆ",
     helpTabInactive: "รายการติดตามที่ไม่ได้ใช้งาน\n=> หากต้องการให้ใช้งาน ให้{click} บันทึกในรายการนี้จะแสดงด้านล่าง\n=> หากต้องการเข้าสู่โหมดแก้ไข ให้{dblclick}\n=> กดค้างแล้วลากเพื่อเปลี่ยนตำแหน่งระหว่างแท็บอื่นๆ",
     helpTabAdd: "กดเพื่อเพิ่มแท็บใหม่สำหรับรายการติดตามใหม่\nภายหลังคุณสามารถเปลี่ยนชื่อ แก้ไขเนื้อหา หรือลบได้",
-    helpTile: "การ์ดแสดงพารามิเตอร์หลักและข้อมูลการซื้อขายของบันทึกคุณ ดูรายละเอียดได้ที่ส่วน “ผังการจัดวางข้อมูล” ด้านล่าง\n=> {click}ที่ส่วนซ้ายของการ์ดเพื่อเปิดกราฟขนาดใหญ่พร้อมเครื่องมือวิเคราะห์สำหรับคู่สกุลเงินนี้\n=> {click}ที่ส่วนกลางของการ์ด (พื้นหลังสว่างขึ้นเล็กน้อย) เพื่อเปิดสมุดคำสั่ง รายการซื้อขาย และแผนภาพความลึกของตลาดสำหรับคู่สกุลเงินนี้\n=> {click}ที่กราฟขนาดเล็กเพื่อเปลี่ยนช่วงเวลา ข้อมูลการซื้อขายและสีทั้งหมดแสดงตามช่วงเวลาที่เลือก ปักหมุดจะล็อกช่วงเวลาที่เลือกอยู่จนกว่าคุณจะถอดหมุด\n=> หากต้องการเข้าสู่โหมดแก้ไข ให้{dblclick}\n=> กดค้างแล้วลากเพื่อเปลี่ยนตำแหน่งของการ์ดนี้ระหว่างการ์ดอื่นๆ",
+    helpTile: "การ์ดแสดงพารามิเตอร์หลักและข้อมูลการซื้อขายของบันทึกคุณ ดูรายละเอียดได้ที่ส่วน “ผังการจัดวางข้อมูล” ด้านล่าง\n=> {click}ที่ส่วนซ้ายของการ์ด (พื้นที่ที่มีไอคอน {chart}) เพื่อเปิดกราฟขนาดใหญ่พร้อมเครื่องมือวิเคราะห์สำหรับคู่สกุลเงินนี้\n=> {click}ที่ส่วนกลางของการ์ด (พื้นหลังสว่างขึ้นเล็กน้อย พื้นที่ที่มีไอคอน {book}) เพื่อเปิดสมุดคำสั่ง รายการซื้อขาย และแผนภาพความลึกของตลาดสำหรับคู่สกุลเงินนี้\n=> {click}ที่กราฟขนาดเล็กเพื่อเปลี่ยนช่วงเวลา ข้อมูลการซื้อขายและสีทั้งหมดแสดงตามช่วงเวลาที่เลือก ปักหมุดจะล็อกช่วงเวลาที่เลือกอยู่จนกว่าคุณจะถอดหมุด\n=> หากต้องการเข้าสู่โหมดแก้ไข ให้{dblclick}\n=> กดค้างแล้วลากเพื่อเปลี่ยนตำแหน่งของการ์ดนี้ระหว่างการ์ดอื่นๆ",
     helpWelcome: "ยินดีต้อนรับ!\nส่วนนี้อธิบายหลักการและแนวทางสำคัญที่เป็นรากฐานของบริการนี้\nบริการรูปแบบใหม่! บางทีในอนาคตอาจเติบโตเป็นแนวทางใหม่ของบริการออนไลน์ 🙂\nกด {X} เพื่อย่อเป็นปุ่ม และกดปุ่มที่ปรากฏขึ้นเพื่อขยายอีกครั้ง",
     helpSchema: "ผังการจัดวางข้อมูล:\n=> วิธีแสดงพารามิเตอร์หลักและข้อมูลการซื้อขายของบันทึกคุณบนการ์ด\n=> โครงสร้าง คำศัพท์ และคุณสมบัติ\nกด {X} เพื่อย่อเป็นปุ่ม และกดปุ่มที่ปรากฏขึ้นเพื่อขยายอีกครั้ง",
     helpLegal: "ส่วนนี้มีลิงก์ไปยังข้อมูลทางกฎหมาย ช่องทางติดต่อ และประกาศลิขสิทธิ์\nกด {X} เพื่อย่อเป็นปุ่ม และกดปุ่มที่ปรากฏขึ้นเพื่อขยายอีกครั้ง",
@@ -12425,9 +12437,9 @@ const I18N = {
     schemaLine2: 'Adadin rubutu da jerin sa ido ba shi da iyaka.',
     schemaLine3: 'Ana nuna rubutu a kan tayal, jerin sa ido kuma a kan shafuka.',
     schemaLine4: 'Kullum za ka iya canza duk wani sigar su, kwafa, mayar, ko goge — kamar fayiloli da manyan fayiloli.',
-    schemaLine5: '{click} a rabin hagu na tayal don buɗe babban zane mai kayan aikin bincike don wannan nau’in kuɗi (nau’o’in alamomi daban-daban, Fibonacci, Elliott, alamomin nuni, oscillators da sauransu).',
+    schemaLine5: '{click} a rabin hagu na tayal (yankin da ke da {chart}) don buɗe babban zane mai kayan aikin bincike don wannan nau’in kuɗi (nau’o’in alamomi daban-daban, Fibonacci, Elliott, alamomin nuni, oscillators da sauransu).',
     schemaLine6: 'Ba mu iyakance adadin manyan zane-zane na kowane tayal ba, ko adadin kayan aikin bincike a kowanne daga cikinsu. Hakanan za ka iya ƙirƙirar kayan aikinka marasa iyaka, da shigo da fitar da tarin bincike.',
-    schemaLineMid: '{click} a bangaren tsakiya na tayal ɗin (bangon da ya fi haske kaɗan) don buɗe littafin oda, jerin cinikai da zanen zurfin kasuwa na wannan nau’in kuɗi.',
+    schemaLineMid: '{click} a bangaren tsakiya na tayal ɗin (bangon da ya fi haske kaɗan, yankin da ke da {book}) don buɗe littafin oda, jerin cinikai da zanen zurfin kasuwa na wannan nau’in kuɗi.',
     schemaLine7: 'Ana samar da littafin oda, jerin cinikai da zanen zurfin kasuwa gaba ɗaya yadda musayar kuɗi za ta iya bayarwa a ainihin lokaci.',
     schemaClosing: 'Mun yi ƙoƙarin sa mahallin ya zama mai sassauƙa da sauƙi sosai.',
     sloganBottom: 'Farashin Kuɗin Crypto',
@@ -12559,7 +12571,7 @@ const I18N = {
     helpTabActive: "Jerin sa ido mai aiki. Ana nuna bayanan kula nasa a ƙasa.\n=> {dblclick} don shiga yanayin gyara.\n=> Riƙe ka ja don canza matsayinsa tsakanin sauran shafuka.",
     helpTabInactive: "Jerin sa ido da ba ya aiki.\n=> {click} don sa shi ya yi aiki. Daga nan za a nuna bayanan kula nasa a ƙasa.\n=> {dblclick} don shiga yanayin gyara.\n=> Riƙe ka ja don canza matsayinsa tsakanin sauran shafuka.",
     helpTabAdd: "Danna don ƙara sabon shafi don sabon jerin sa ido.\nDaga baya za ka iya sake masa suna, canza abin da ke ciki, ko share shi.",
-    helpTile: "Tayal ɗin yana nuna manyan sigogi da bayanan ciniki na bayanin kulanka. Don ƙarin bayani, duba sashen “Zanen tsarin bayanai” a ƙasa.\n=> {click} a bangaren hagu na tayal ɗin don buɗe babban zane mai kayan aikin bincike don wannan nau’in kuɗi.\n=> {click} a bangaren tsakiya na tayal ɗin (bangon da ya fi haske kaɗan) don buɗe littafin oda, jerin cinikai da zanen zurfin kasuwa na wannan nau’in kuɗi.\n=> {click} a kan ƙaramin zane don canza lokaci. Duk bayanan ciniki da launuka ana nuna su ne bisa lokacin da aka zaɓa. Fil yana kulle lokacin da aka zaɓa yanzu har sai ka cire shi.\n=> {dblclick} don shiga yanayin gyara.\n=> Riƙe ka ja don canza matsayin wannan tayal tsakanin sauran tayal.",
+    helpTile: "Tayal ɗin yana nuna manyan sigogi da bayanan ciniki na bayanin kulanka. Don ƙarin bayani, duba sashen “Zanen tsarin bayanai” a ƙasa.\n=> {click} a bangaren hagu na tayal ɗin (yankin da ke da {chart}) don buɗe babban zane mai kayan aikin bincike don wannan nau’in kuɗi.\n=> {click} a bangaren tsakiya na tayal ɗin (bangon da ya fi haske kaɗan, yankin da ke da {book}) don buɗe littafin oda, jerin cinikai da zanen zurfin kasuwa na wannan nau’in kuɗi.\n=> {click} a kan ƙaramin zane don canza lokaci. Duk bayanan ciniki da launuka ana nuna su ne bisa lokacin da aka zaɓa. Fil yana kulle lokacin da aka zaɓa yanzu har sai ka cire shi.\n=> {dblclick} don shiga yanayin gyara.\n=> Riƙe ka ja don canza matsayin wannan tayal tsakanin sauran tayal.",
     helpWelcome: "Barka da zuwa!\nWannan sashe yana bayyana muhimman ƙa’idoji da hanyoyin da wannan hidima ta dogara a kansu.\nHidima ta sabon nau’i! Wataƙila daga baya wani sabon fanni na hidimomin yanar gizo ya taso ya bunƙasa daga cikinta. 🙂\nDanna {X} don naɗe shi zuwa maɓalli, sannan danna maɓallin da ya bayyana don sake buɗe shi.",
     helpSchema: "Zanen tsarin bayanai:\n=> yadda ake nuna manyan sigogi da bayanan ciniki na bayanin kulanka a kan tayal,\n=> tsari, kalmomi da halaye.\nDanna {X} don naɗe shi zuwa maɓalli, sannan danna maɓallin da ya bayyana don sake buɗe shi.",
     helpLegal: "Wannan sashe yana ƙunshe da hanyoyin haɗi zuwa bayanan doka, hanyoyin tuntuɓa da sanarwar haƙƙin mallaka.\nDanna {X} don naɗe shi zuwa maɓalli, sannan danna maɓallin da ya bayyana don sake buɗe shi.",
@@ -14556,7 +14568,7 @@ function wasJustDragged() {
 let pendingOpenChartTimer = null;
 // One window for telling a single tap/click on a tile from a double one (mouse and touch alike): the chart/book opens only after
 // this time without a second press; a second press inside it (or inside a long press) selects the tile instead.
-const TILE_DBL_MS = 420;
+const TILE_DBL_MS = 370;   // one double-tap/double-click window for index, chart and book (all three pages use 370 ms)
 let lastTileTap = { id: '', t: 0 };
 let lastTabTap = { id: '', t: 0 };
 function openChartForItem(item) {
@@ -15104,9 +15116,14 @@ function tHelp(key) {
 // Device type for the click/tap wording: pointerType of the last pointer
 // event; before any event, a mouse is assumed only if a fine pointer exists.
 let helpPointerType = '';
+// The same pictograms as on the Chart page's book button and the Book page's chart button.
+const ZONE_SVG_CHART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5L9 11.5L13 15L20.5 6.5"></path><path d="M3.5 20.5H20.5"></path></svg>';
+const ZONE_SVG_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5C6.5 5 9.5 5.5 12 7.2V19.2C9.5 17.7 6.5 17.2 3.5 17.7Z"></path><path d="M20.5 5.5C17.5 5 14.5 5.5 12 7.2V19.2C14.5 17.7 17.5 17.2 20.5 17.7Z"></path><path d="M6 10H9M6 13.5H9M15 10H18M15 13.5H18"></path></svg>';
+const ZONE_INLINE_CHART = '<svg class="helpInlineIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5L9 11.5L13 15L20.5 6.5"></path><path d="M3.5 20.5H20.5"></path></svg>';
+const ZONE_INLINE_BOOK = '<svg class="helpInlineIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5C6.5 5 9.5 5.5 12 7.2V19.2C9.5 17.7 6.5 17.2 3.5 17.7Z"></path><path d="M20.5 5.5C17.5 5 14.5 5.5 12 7.2V19.2C14.5 17.7 17.5 17.2 20.5 17.7Z"></path><path d="M6 10H9M6 13.5H9M15 10H18M15 13.5H18"></path></svg>';
 function schemaClickLine(key) {
   var w = HELP_WORDS[currentLang] || HELP_WORDS.en;
-  return t(key).replace(/\{(?:клик|click)\}/g, w[helpIsTouch() ? 1 : 0]);
+  return t(key).replace(/\{(?:клик|click)\}/g, w[helpIsTouch() ? 1 : 0]).replace(/\{(?:график|chart)\}/g, ZONE_INLINE_CHART).replace(/\{(?:книга|book)\}/g, ZONE_INLINE_BOOK);
 }
 function helpIsTouch() {
   if (helpPointerType) return helpPointerType !== 'mouse';
@@ -15182,6 +15199,7 @@ function renderHelpText(raw) {
     '{клик}': click, '{click}': click,
     '{дваклика}': dbl, '{dblclick}': dbl,
     '{кнопка сервисы}': HELP_SERVICES_ICON, '{services button}': HELP_SERVICES_ICON, '{services icon}': HELP_SERVICES_ICON,
+    '{график}': ZONE_INLINE_CHART, '{chart}': ZONE_INLINE_CHART, '{книга}': ZONE_INLINE_BOOK, '{book}': ZONE_INLINE_BOOK,
     '{Х}': HELP_X_GLYPH, '{X}': HELP_X_GLYPH
   };
   const html = escapeHtml(String(raw)).replace(/\u{1F642}/gu, HELP_SMILEY).replace(/\u{1F44D}/gu, HELP_THUMB).replace(/\{[^{}]+\}/g, (m) => (map[m] !== undefined ? map[m] : m))
@@ -16245,6 +16263,11 @@ function pmRead() {
   try { t = localStorage.getItem('pmType'); u = localStorage.getItem('pmUp'); d = localStorage.getItem('pmDown'); m = localStorage.getItem('pmMm'); } catch (_) { /* storage blocked */ }
   return { type: PM_TYPES.some((x) => x[0] === t) ? t : PM_DEF.type, up: PM_HEX.test(u || '') ? u.toLowerCase() : PM_DEF.up, down: PM_HEX.test(d || '') ? d.toLowerCase() : PM_DEF.down, mm: PM_HEX.test(m || '') ? m.toLowerCase() : PM_DEF.mm };
 }
+// Growth/fall colours of the tiles (price, %, pair): CSS variables --pmUp/--pmDown from the same settings as the chart and the book.
+function pmApplyVars() {
+  try { const c = pmRead(); const st = document.documentElement.style; st.setProperty('--pmUp', c.up); st.setProperty('--pmDown', c.down); } catch (_) { /* old engine: the CSS fallbacks stay */ }
+}
+pmApplyVars();
 // A few sample candles drawn in the chosen type and colours (inline SVG, no canvas).
 function pmSvg(type, up, dn) {
   const OHLC = [[40, 48, 36, 46], [46, 55, 44, 52], [52, 54, 45, 47], [47, 50, 38, 40], [40, 52, 39, 50], [50, 62, 49, 60], [60, 63, 55, 57], [57, 66, 56, 64]];
@@ -16420,6 +16443,7 @@ async function showPriceMarkerDialog() {
     if (dn !== PM_DEF.down) localStorage.setItem('pmDown', dn); else localStorage.removeItem('pmDown');
     if (mm !== PM_DEF.mm) localStorage.setItem('pmMm', mm); else localStorage.removeItem('pmMm');
   } catch (_) { /* storage blocked: the chart keeps its defaults */ }
+  pmApplyVars();
 }
 
 // Refresh: reloads the page (the only way to refresh a home-screen shortcut
@@ -17080,26 +17104,57 @@ function layoutBookZones() {
   const rg = document.createRange();
   const data = [];
   let M = 0;
+  let TW = 0; // width of the "00:00 ago" label = the minimum band width
+  const rootFs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  rows.forEach((row) => {
+    const pn0 = row.querySelector('.pairName');
+    if (pn0 && pn0.style.fontSize) { pn0.style.fontSize = ''; pn0.style.lineHeight = ''; } // natural size first; shrunk below only when needed
+  });
   rows.forEach((row) => {
     const rr = row.getBoundingClientRect();
     if (!rr.width) return;
-    let right = 0;
+    let right = 0, nameL = 0, nameR = 0;
     ['.pairName', '.exchangeTag', '.price'].forEach((sel) => {
       const el = row.querySelector(sel);
       if (!el) return;
       rg.selectNodeContents(el);
       const b = rg.getBoundingClientRect();
       if (b.width) right = Math.max(right, b.right - rr.left);
+      if (b.width && sel === '.pairName') { nameL = b.left - rr.left; nameR = b.right - rr.left; }
     });
     if (right > M) M = right;
-    data.push([row, rr]);
+    const tb0 = row.querySelector('.staleBlock');
+    if (tb0) TW = Math.max(TW, tb0.getBoundingClientRect().width);
+    data.push([row, rr, nameL, nameR]);
   });
+  if (!TW) TW = bookZoneTW || 56;
   bookZoneM = M;
   // The band runs from the midpoint (widest left block | delay block) to the midpoint (delay block | mini chart); the content (smiley, status,
   // timer) sits exactly in its middle when the delay block is centred between the left blocks and the chart: c = (M + chart left) / 2.
-  data.forEach(([row, rr]) => {
+  // The band is never narrower than the timer label (TW): when the widest left block leaves less room than that, the band keeps TW,
+  // stays flush with the chart, and the pair name may run over it; if the name would reach the smiley, its font shrinks.
+  const smileyHalf = 1.7 * rootFs * 19 / 24 / 2;
+  data.forEach(([row, rr, nameL, nameR]) => {
+    row._mc = 0;
     const sp0 = row.querySelector('.sparklineBlock');
-    if (sp0) { const sl = sp0.getBoundingClientRect().left - rr.left; if (sl > M) { row.style.setProperty('--midC', ((M + sl) / 2) + 'px'); return; } }
+    if (sp0) {
+      const sl = sp0.getBoundingClientRect().left - rr.left;
+      if (sl > TW) {
+        const c = Math.max(TW / 2, Math.min((M + sl) / 2, sl - TW / 2));
+        row.style.setProperty('--midC', c + 'px'); row._mc = c;
+        const lim = c - smileyHalf - 4;
+        const pn = row.querySelector('.pairName');
+        if (pn && nameR > lim && nameR > nameL) {
+          const ratio = Math.max(0.5, (lim - nameL) / (nameR - nameL));
+          if (ratio < 1) {
+            const cs = getComputedStyle(pn);
+            const fs = parseFloat(cs.fontSize) || 16, lh = parseFloat(cs.lineHeight) || fs * 1.2;
+            pn.style.lineHeight = lh + 'px'; pn.style.fontSize = (fs * ratio) + 'px'; // line box keeps its height: the rows below do not move
+          }
+        }
+        return;
+      }
+    }
     row.style.removeProperty('--midC');
   });
   data.forEach(([row, rr]) => {
@@ -17112,12 +17167,22 @@ function layoutBookZones() {
       const t = tb.getBoundingClientRect(), s = sp.getBoundingClientRect();
       L = (M + (t.left - rr.left)) / 2;
       R = ((t.right - rr.left) + (s.left - rr.left)) / 2;
+      if (row._mc) { L = Math.min(L, row._mc - TW / 2); R = Math.max(R, row._mc + TW / 2); }
       ok = R - L > 20;
     }
     row._bz = ok ? { L, R } : null;
     if (band) {
       if (ok) { band.style.left = L + 'px'; band.style.width = (R - L) + 'px'; }
       band.classList.toggle('on', ok);
+    }
+    const zc = row.querySelector('.zChart'), zb = row.querySelector('.zBook');
+    if (zc && zb) {
+      if (ok) {
+        const sz = zc.offsetWidth || 13;
+        zc.style.left = Math.max(0, L - sz - 3) + 'px';
+        zb.style.left = Math.max(0, R - sz - 3) + 'px';
+      }
+      zc.classList.toggle('on', ok); zb.classList.toggle('on', ok);
     }
   });
   document.querySelectorAll('.schemaTile').forEach(positionSchemaBand);
@@ -17133,7 +17198,7 @@ function positionSchemaBand(tile) {
   const chart = tile.querySelector('.schemaChart');
   if (!band || !stale || !chart) return;
   const tr = tile.getBoundingClientRect();
-  if (tr.width < 2 || tr.height < 2) { band.classList.remove('on'); return; }
+  if (tr.width < 2 || tr.height < 2) { band.classList.remove('on'); tile.querySelectorAll('.zoneIcon').forEach((z) => z.classList.remove('on')); return; }
   let M = bookZoneM;
   if (!M) {
     const rg = document.createRange();
@@ -17147,12 +17212,18 @@ function positionSchemaBand(tile) {
   }
   const tw = bookZoneTW || 56;
   const cl = chart.getBoundingClientRect().left - tr.left;
-  const cx = (M + cl) / 2;
-  const L = (M + (cx - tw / 2)) / 2, R = ((cx + tw / 2) + cl) / 2;
-  if (!(R - L > 20)) { band.classList.remove('on'); return; }
+  const cx = Math.max(tw / 2, Math.min((M + cl) / 2, cl - tw / 2));
+  const L = Math.min((M + (cx - tw / 2)) / 2, cx - tw / 2), R = Math.max(((cx + tw / 2) + cl) / 2, cx + tw / 2);
+  if (!(R - L > 20)) { band.classList.remove('on'); tile.querySelectorAll('.zoneIcon').forEach((z) => z.classList.remove('on')); return; }
   band.style.left = L + 'px';
   band.style.width = (R - L) + 'px';
   band.classList.add('on');
+  const zc = tile.querySelector('.zChart'), zb = tile.querySelector('.zBook');
+  if (zc && zb) {
+    const sz = zc.offsetWidth || 13;
+    zc.style.left = Math.max(0, L - sz - 3) + 'px'; zb.style.left = Math.max(0, R - sz - 3) + 'px';
+    zc.classList.add('on'); zb.classList.add('on');
+  }
   // "Delay" — in the middle of the band
   stale.style.right = 'auto';
   stale.style.left = ((L + R) / 2) + 'px';
@@ -19156,7 +19227,7 @@ function render() {
     row.className = 'row' + (item.chartPinned ? ' chartPinned' : '');
     row.dataset.id = item.id;
     row.innerHTML = `
-      ${item.market === 'spot' ? '<div class="bookBand" aria-hidden="true"></div>' : ''}
+      ${item.market === 'spot' ? '<div class="bookBand" aria-hidden="true"></div><span class="zoneIcon zChart" aria-hidden="true">' + ZONE_SVG_CHART + '</span><span class="zoneIcon zBook" aria-hidden="true">' + ZONE_SVG_BOOK + '</span>' : ''}
       <span class="pairFrameName" data-id="${item.id}">${escapeHtml(item.name || '')}</span>
       <span class="pairName" data-id="${item.id}">${item.base}/${item.quote}</span>
       <span class="staleBlock" data-id="${item.id}">
@@ -19316,7 +19387,7 @@ function render() {
       e.stopPropagation();
       const itemId = el.dataset.id;
       const nowC = performance.now();
-      if (e.detail > 1 || (sparkTap.id === itemId && nowC - sparkTap.t < 280)) {
+      if (e.detail > 1 || (sparkTap.id === itemId && nowC - sparkTap.t < TILE_DBL_MS)) {
         // double click / double tap on the chart: the edit dialog (the period is not changed)
         clearTimeout(pendingChartPeriodTimer); pendingChartPeriodTimer = null;
         sparkTap = { id: '', t: 0 };
@@ -19330,7 +19401,7 @@ function render() {
         pendingChartPeriodTimer = null;
         const item = watchlist.find(p => p.id === itemId);
         if (item) cycleChartPeriod(item);
-      }, 280);
+      }, TILE_DBL_MS);
     });
     el.addEventListener('dblclick', (e) => { e.stopPropagation(); e.preventDefault(); });   // handled in the click listener above
     // Line hover-thickening only for mouse (see .isHover in CSS).
@@ -24782,9 +24853,6 @@ function updateListColumns() {
                              // stretches to the full screen width, otherwise on
                              // wide portrait screens where the second column does
                              // not yet fit there would be empty space on the sides
-  const MAX_COLUMNS = 5;    // upper column-per-row limit, even if width would allow
-                             // more — otherwise on a very wide desktop the row becomes
-                             // unreasonably long and tiles visually get lost
   const GAP_REM = 1.2;      // must match column-gap of #list in CSS (currently equals row-gap — both 1.2rem, but these are two independent CSS declarations; if you change one, check the other and this number too)
   const DEFAULT_BODY_PADDING_X_REM = 1;    // must match the horizontal padding of body in CSS (currently "1.5rem 1rem")
   const NARROW_BODY_PADDING_X_REM = 0.25;  // near-zero side margins — for the single-column case
@@ -24817,10 +24885,7 @@ function updateListColumns() {
   const cw0 = document.documentElement.clientWidth;                          // viewport width this pass is based on: the page scrollbar (whole-page mode) may appear/disappear during the pass
   const sbw = listSbw;                                                       // width of the list's own scrollbar (desktop; 0 on touch / when nothing scrolls): measured at the end of this function, applied on the next pass
   const probeAvailablePx = document.documentElement.clientWidth - defaultPaddingX - defaultContainerPaddingX - sbw;
-  const columns = Math.min(
-    MAX_COLUMNS,
-    Math.max(1, Math.floor((probeAvailablePx + gapPx) / (TILE_MIN_PX + gapPx)))
-  );
+  const columns = Math.max(1, Math.floor((probeAvailablePx + gapPx) / (TILE_MIN_PX + gapPx)));   // число колонок не ограничено сверху: считается только от ширины окна
 
   // Resize/orientationchange — an event of HIGHER priority than an active
   // drag (see the discussion before version 3 implementation): the tile
@@ -25572,6 +25637,7 @@ function renderInfoPanels() {
         <div class="infoPanelTitle">${escapeHtml(schemaTitle)}</div>
         <div class="schemaTile">
           <div class="schemaBand" aria-hidden="true"></div>
+          <span class="zoneIcon zChart" aria-hidden="true">${ZONE_SVG_CHART}</span><span class="zoneIcon zBook" aria-hidden="true">${ZONE_SVG_BOOK}</span>
           <span class="schemaBadge">${escapeHtml(t('schemaNoteName'))}</span>
           <div class="schemaLeft">
             <span class="schemaPairName">${escapeHtml(t('schemaPair'))}</span>
@@ -25604,7 +25670,7 @@ function renderInfoPanels() {
         ${legalMarqueeHtml}
         <div class="docFooter docFooterLinks">${legalLinksHtml}</div>
         <div class="infoPanelLegalCopy"><img class="legalCopyLogo" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins" onerror="this.onerror=null;this.src=LEGAL_LOGO_DATA_URI">ExchEngine © 2005–<span id="infoPanelLegalCopyYear"></span>. Released under the MIT License.</div>
-        <div class="infoPanelBld">2026-11-29 06:27</div>
+        <div class="infoPanelBld">2026-12-04 12:31</div>
       </div>
     </div>
   `;

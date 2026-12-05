@@ -406,7 +406,7 @@
       <div id="r2"><button id="multi" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="miter" aria-hidden="true"><rect x="4.5" y="8.5" width="11" height="11"></rect><path d="M8.5 8.5V4.5h11v11h-4"></path></svg></button><button id="btnRefresh" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(-0.6 0.3)"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></g></svg></button></div>
     </div>
   </div>
-  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-11-29 06:37</div></div>
+  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-12-05 22:56</div></div>
 </div>
 
 <!--SEO-BODY:BEGIN (rewritten by book-server; visually hidden text for screen readers and crawlers)-->
@@ -475,7 +475,7 @@ var I18N = {
   ha: { ago: 'da suka wuce', back: 'Koma babban shafi', chart: 'Zanen wannan biyu', pick: 'Zaɓi biyu da musayar', refresh: 'Sabunta', multi: 'Nuna shafuka da yawa a lokaci guda', loading: 'Ana lodawa…', offline: 'Babu haɗi da uwar garken', busy: 'Uwar garken tana aiki sosai, sake gwadawa bayan minti ɗaya', nodata: 'Babu littafin oda ga wannan biyu', rate: 'Buƙatu da yawa, jira kaɗan' }
 };
 var MIN_TILE = 300; var MAX_TILE = 400; var MAX_COLS = 3; var SIDE_NORM = 2; var SIDE_NARROW = 0.4;                        // как в index.html (updateListColumns): плитка 300…400 px
-var LONG_PRESS_MS = 500; var DBL_MS = 350;                                      // как в index.html: перетаскивание — после зажима или двойного касания
+var LONG_PRESS_MS = 500; var DBL_MS = 370;                                      // как в index.html: перетаскивание — после зажима или двойного касания
 
 function byId(id) { return document.getElementById(id); }
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -813,7 +813,7 @@ function feedPoll() {
   function got(r) {
     if (!r.ok) { feedFail(r.reason === 'loading' ? 'loading' : r.reason === 'busy' ? 'busy' : r.reason === 'no_data' || r.reason === 'unsupported' ? 'nodata' : 'rate'); feedLater(r.reason === 'loading' ? 1500 : r.reason === 'rate' ? 15000 : 5000); return; }
     if (!r.bids.length || !r.asks.length) { feedFail('loading'); feedLater(1500); return; }
-    Feed.bad = 0; Feed.cyc = 0; showStale(false); setOld(r.stale ? (r.age || 1) : 0); Feed.state = 'live'; showMsg(''); Feed.okStep = true; lsSet('bookP', String(stepIdx));
+    Feed.bad = 0; Feed.cyc = 0; showStale(false); setOld(r.stale ? (r.age || 1) : 0); Feed.state = 'live'; showMsg(''); Feed.okStep = true; lsSet('bookP', String(stepIdx)); stepVal = stepOfIdx(stepIdx) || stepVal;
     if (!isOn('dep') && asked !== stepIdx) { feedLater(0); return; }                              // шаг сменили, пока шёл запрос: ответ не годится
     var tickChanged = Feed.tick !== r.tick || Feed.step !== r.step || Feed.p !== r.p; Feed.p = r.p; Feed.step = r.step; Feed.tick = r.tick; Feed.levels = r.levels; Feed.rb = r.rb || r.reach || 0; Feed.ra = r.ra || r.reach || 0; Feed.last = r.last; Feed.dir = r.dir;
     if (isOn('dep') && asked !== reqIdx()) { feedLater(0); return; }                // для Глубины нужен более мелкий шаг: просим заново сразу
@@ -857,7 +857,7 @@ Feed.stepChanged = function () { Feed.gen += 1; if (Feed.x) { try { Feed.x.abort
 // ---- Δ% (отклонение от текущей цены) и шаг цены: допустимые сочетания ----
 // Δ% — окно глубины ±x% от середины стакана; «max» — вся полученная глубина с каждой стороны (может быть несимметричной).
 // Шаг допустим, если окно укладывается в лимит строк сервера (500 на сторону): охват шага приходит в levels как [p, step, cd, cu].
-var DP_CAND = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300];
+var DP_CRYPTO = [5, 10, 20, 30, 40, 50]; var DP_STABLE = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1];   // ряд Δ% зависит только от типа пары (крипта / стейблы между собой); значения глубже охвата пары отбрасываются
 var DP = (function () { var v = lsGet('bookDp'); if (v === 'max') return 'max'; v = parseFloat(v); return v > 0 ? v : 0; })();   // выбор посетителя (0 — не выбирал)
 var DPE = 'max';                                                                // действующее значение с учётом пары
 function midNow() { var b = Feed.book; return b && b.bids.length && b.asks.length ? (b.bids[0][0] + b.asks[0][0]) / 2 : (Feed.last || 0); }
@@ -866,9 +866,8 @@ function lvlFull(L) { return L.length < 4 || (L[2] >= Feed.rb * (1 - 1e-6) && L[
 function dpFull() { var m = midNow(); return m > 0 && Feed.rb > 0 && Feed.ra > 0 ? 100 * Math.min(Feed.rb, Feed.ra) / m : 0; }
 function dpOptions() {                                                          // числа по возрастанию (не больше 7 самых крупных, меньше полной глубины) и «max»
   var out = []; var full = dpFull(); var i;
-  var dpMin = STABLE_Q[BASE] && STABLE_Q[QUOTE] ? 0 : 0.1;                       // отклонения меньше 0.1% осмысленны только для пар стабильных монет между собой
-  for (i = 0; i < DP_CAND.length; i++) if (DP_CAND[i] >= dpMin && DP_CAND[i] < full * 0.999) out.push(DP_CAND[i]);
-  while (out.length > 7) out.shift();
+  var ser = STABLE_Q[BASE] && STABLE_Q[QUOTE] ? DP_STABLE : DP_CRYPTO;
+  for (i = 0; i < ser.length; i++) if (ser[i] < full * 0.999) out.push(ser[i]);
   out.push('max'); return out;
 }
 function dpOk(L, dp) { if (dp === 'max') return lvlFull(L); var m = midNow(); return m > 0 && dp * m / 100 <= lvlCover(L) * (1 + 1e-9); }
@@ -878,8 +877,23 @@ function stepFits(L, d) {
   if (!(span > 0)) return true; var st = L[1];
   return span / st <= 500 * (1 + 1e-9) && st <= span * (1 + 1e-9);
 }
+// Ряд шагов для окна: минимальный шаг = окно / 500 (500 ведерок на сторону), округлённый вверх по ряду 1-2-5; выше — следующие шаги ряда, пока в списке меньше 7
+// и на короткой стороне больше 12 ведерок. Для Δ% окно = Δ% от цены (обе стороны равны), для max — дальняя из двух сторон, короткая — меньшая.
+function up125(x) { if (!(x > 0)) return 0; var e = Math.floor(Math.log10(x) - 1e-12); for (var k = e - 1; k <= e + 2; k++) for (var j = 0; j < 3; j++) { var v = Number([1, 2, 5][j] + 'e' + k); if (v >= x * (1 - 1e-9)) return v; } return x; }
+function next125(s) { var e = Math.floor(Math.log10(s) + 1e-9); var m = Math.round(s / Math.pow(10, e)); return (m === 1 ? 2 : m === 2 ? 5 : 10) * Math.pow(10, e); }
+function ladderLevels(d) {
+  var sl = Feed.levels || []; var i; var m = midNow(); if (!sl.length || !(m > 0)) return null;
+  for (i = 0; i < sl.length; i++) if (sl[i].length < 4) return null;                       // записи без охвата — прежний отбор
+  var span = d === 'max' ? Math.max(Feed.rb || 0, Feed.ra || 0) : d * m / 100; var sh = d === 'max' ? Math.min(Feed.rb || 0, Feed.ra || 0) : span;
+  if (!(span > 0)) return null;
+  var s0 = up125(span / 500); if (Feed.tick > 0 && s0 < Feed.tick) s0 = up125(Feed.tick);
+  var want = [s0]; while (want.length < 7) { var nx = next125(want[want.length - 1]); if (!(sh / nx > 12)) break; want.push(nx); }
+  var out = []; var w; for (w = 0; w < want.length; w++) for (i = 0; i < sl.length; i++) if (Math.abs(sl[i][1] / want[w] - 1) < 1e-6 && dpOk(sl[i], d)) { out.push(sl[i]); break; }
+  return out.length ? out : null;
+}
 function okLevels(dpe, raw) {                                                   // raw — без отсева слишком мелких/крупных шагов (график Глубины сам выбирает самый мелкий шаг)
   var d = dpe === undefined ? DPE : dpe; var sl = Feed.levels || []; var out = []; var fit = []; var i;
+  if (!raw) { var lad = ladderLevels(d); if (lad) return lad; }
   for (i = 0; i < sl.length; i++) if (dpOk(sl[i], d)) { out.push(sl[i]); if (stepFits(sl[i], d)) fit.push(sl[i]); }
   return !raw && fit.length ? fit : (out.length ? out : sl.slice(-1));
 }
@@ -895,10 +909,11 @@ function resolveSel() {
   DPE = want;
   var ok = okLevels(); var cur = -1; for (i = 0; i < ok.length; i++) if (ok[i][0] === stepIdx) cur = i;
   if (cur >= 0) return false;
-  var to = null; for (i = 0; i < ok.length; i++) if (ok[i][0] >= stepIdx) { to = ok[i]; break; }
+  var ws = stepOfIdx(stepIdx) || stepVal;                                        // код p не упорядочен по шагу (добавочные 10…66 вперемешку с 0…7) — ищем по величине шага
+  var to = null; for (i = 0; i < ok.length; i++) if (ok[i][1] >= ws * (1 - 1e-9)) { to = ok[i]; break; }
   if (!to) to = ok[ok.length - 1];
   if (!to || to[0] === stepIdx) return false;
-  stepIdx = to[0]; Feed.p = stepIdx; return true;
+  stepIdx = to[0]; stepVal = to[1]; Feed.p = stepIdx; return true;
 }
 function stepOfIdx(p) { var sl = Feed.levels || []; for (var i = 0; i < sl.length; i++) if (sl[i][0] === p) return sl[i][1]; return 0; }
 // ---- Детальные масштабы Глубины: основной набор (вся глубина, самый мелкий шаг при полном охвате) читается всегда; при приближении графика подгружается самый мелкий
@@ -1003,7 +1018,8 @@ function updatePv() {
 // ---------------------------------------------------------------------------------------------------------------------
 // Шаг цены («ведёрки»): уровни стакана склеиваются в группы шириной step
 // ---------------------------------------------------------------------------------------------------------------------
-var stepIdx = 3;                                                              // индекс шага: 0 тик, 1..7 = 0.01% 0.05% 0.1% 0.5% 1% 5% 10% цены (по умолчанию 0.1%)
+var stepVal = 0;                                                               // величина выбранного шага (для подбора ближайшего, если код p в ответе не найден)
+var stepIdx = 3;                                                              // индекс шага: 0 тик, 1..7 = 0.01% 0.05% 0.1% 0.5% 1% 5% 10% цены (по умолчанию 0.1%), 10..66 — добавочные {1,2,5}×10^k (сервер)
 var DEPTH_RANGE = [0.003, 0.003, 0.005, 0.01, 0.02, 0.04, 0.08, 0.15];     // полуширина графика Depth в долях цены для каждого шага
 var VK = 'ord';                                                               // чей холст рисуется сейчас: у Ордеров шаг выбирает посетитель, у Глубины — самый мелкий из допустимых
 function feedStep() { return Feed.step > 0 ? Feed.step : Feed.tick; }
@@ -1053,7 +1069,10 @@ function spanOf(r) { return r.length ? Math.abs(r[r.length - 1][0] - r[0][0]) : 
 // ---------------------------------------------------------------------------------------------------------------------
 // Рисование: каждая плитка — canvas, размер = размер блока × devicePixelRatio
 // ---------------------------------------------------------------------------------------------------------------------
-var COL = { up: '#2fd47c', down: '#ff5a44', txt: '#ddd', dim: '#8b929c', line: '#1c2026' };
+var COL = { up: '#26a65b', down: '#ff4a33', txt: '#ddd', dim: '#8b929c', line: '#1c2026' };
+// Цвета роста/падения — сквозная настройка из меню шестерёнки на главной (Price marker): localStorage pmUp / pmDown; bid = цвет роста, ask = цвет падения.
+(function () { var u = lsGet('pmUp'); var d = lsGet('pmDown'); if (/^#[0-9a-fA-F]{6}$/.test(u || '')) COL.up = u; if (/^#[0-9a-fA-F]{6}$/.test(d || '')) COL.down = d; })();
+function rgbaOf(h, a) { return 'rgba(' + parseInt(h.substr(1, 2), 16) + ',' + parseInt(h.substr(3, 2), 16) + ',' + parseInt(h.substr(5, 2), 16) + ',' + a + ')'; }
 var panes = {};                                                                 // key → { el, cv, info }
 function dpr() { return Math.min(window.devicePixelRatio || 1, 3); }
 function sizeCanvas(p) {
@@ -1161,11 +1180,11 @@ function drawOrders(p) {
   var i0 = Math.max(0, Math.floor(st / rowH)); var y = top + i0 * rowH - st;
   for (i = i0; i < rows && y < h; i++, y += rowH) {
     if (i < bids.length) {
-      c.fillStyle = 'rgba(38,166,91,0.16)'; var bwid = (mid - 2) * bt[i] / maxT; c.fillRect(mid - 2 - bwid, y, bwid, rowH);
+      c.fillStyle = rgbaOf(COL.up, 0.16); var bwid = (mid - 2) * bt[i] / maxT; c.fillRect(mid - 2 - bwid, y, bwid, rowH);
       txt(c, ovFmt(vol(bids[i][0], bids[i][1]), ovu), padX, y + rowH / 2, 'left', ovCol(vol(bids[i][0], bids[i][1]), ovu)); txt(c, fmtP(bids[i][0], step), mid - 6, y + rowH / 2, 'right', COL.up);
     }
     if (i < asks.length) {
-      c.fillStyle = 'rgba(255,74,51,0.16)'; var awid = (w - mid - 2) * at[i] / maxT; c.fillRect(mid + 2, y, awid, rowH);
+      c.fillStyle = rgbaOf(COL.down, 0.16); var awid = (w - mid - 2) * at[i] / maxT; c.fillRect(mid + 2, y, awid, rowH);
       txt(c, fmtP(asks[i][0], step), mid + 6, y + rowH / 2, 'left', COL.down); txt(c, ovFmt(vol(asks[i][0], asks[i][1]), ovu), w - padX, y + rowH / 2, 'right', ovCol(vol(asks[i][0], asks[i][1]), ovu));
     }
   }
@@ -1309,7 +1328,7 @@ function derPanes(c, o) {                                                       
   c.save(); c.beginPath(); c.rect(L, top + 1, pw, H - 1); c.clip(); c.lineWidth = 1; c.lineJoin = 'round';
   for (q = 0; q < 2; q++) {
     var sd = sides[q]; var col = q === 0 ? COL.up : COL.down; if (sd.i1 <= sd.i0) continue;
-    c.fillStyle = q === 0 ? 'rgba(38,166,91,0.22)' : 'rgba(255,74,51,0.22)'; c.beginPath(); c.moveTo(cx(sd.i0), zy);
+    c.fillStyle = rgbaOf(q === 0 ? COL.up : COL.down, 0.22); c.beginPath(); c.moveTo(cx(sd.i0), zy);
     for (i = sd.i0; i <= sd.i1; i++) c.lineTo(cx(i), zy - sd.f2[i] / A * hh);
     c.lineTo(cx(sd.i1), zy); c.closePath(); c.fill();
     c.strokeStyle = col; c.beginPath();
@@ -1661,7 +1680,7 @@ function attachDepth(p) {
       if (mdist > 4) applyDrag(mode, ev.clientX - lx, ev.clientY - ly); lx = ev.clientX; ly = ev.clientY; }
     function mu(ev) {
       var m0 = mode; mode = null; cv.style.cursor = 'crosshair'; document.removeEventListener('mousemove', mm, true); document.removeEventListener('mouseup', mu, true);
-      if (m0 === 'plot' && mdist <= 4 && !pnMode) { var q2 = pt(ev.clientX, ev.clientY); clearTimeout(clTimer); clTimer = setTimeout(function () { if (PR.lock) { /* замок: графиком замер не меняется */ } else if (PR.on) { prRemove(); dvCh.on = false; dvCh.mute = q2.x; } else dvPin(q2.x, p); dvRedraw(); }, 300); }   // одиночный клик подтверждается паузой: второй клик — двойной (сброс вида), замер не трогаем
+      if (m0 === 'plot' && mdist <= 4 && !pnMode) { var q2 = pt(ev.clientX, ev.clientY); clearTimeout(clTimer); clTimer = setTimeout(function () { if (PR.lock) { /* замок: графиком замер не меняется */ } else if (PR.on) { prRemove(); dvCh.on = false; dvCh.mute = q2.x; } else dvPin(q2.x, p); dvRedraw(); }, DBL_MS); }   // одиночный клик подтверждается паузой: второй клик — двойной (сброс вида), замер не трогаем
     }
     document.addEventListener('mousemove', mm, true); document.addEventListener('mouseup', mu, true); e.preventDefault();
   }, false);
@@ -1727,18 +1746,18 @@ function attachDepth(p) {
     if (!m) return;
     var tap = !moved && Date.now() - t0 < 300;
     if (lblK && tap) {                                                           // тап по параметру пробы: второй тап за 320 мс — он становится жёлтой константой (вид не сбрасываем)
-      var n3 = Date.now(); var d3 = n3 - lastTap.t < 320 && lastTap.z === 'lbl' && Math.abs(sx - lastTap.x) < 30 && Math.abs(sy - lastTap.y) < 30; lastTap = { t: d3 ? 0 : n3, x: sx, y: sy, z: 'lbl' };
+      var n3 = Date.now(); var d3 = n3 - lastTap.t < DBL_MS && lastTap.z === 'lbl' && Math.abs(sx - lastTap.x) < 30 && Math.abs(sy - lastTap.y) < 30; lastTap = { t: d3 ? 0 : n3, x: sx, y: sy, z: 'lbl' };
       if (d3) { clearTimeout(tapTimer); prYellow(lblK); probeH = null; dvRedraw(); e.preventDefault(); return; }
-      if (m === 'plot') { clearTimeout(tapTimer); tapTimer = setTimeout(function () { if (!PR.lock && PR.on) { prRemove(); dvCh.on = false; } dvRedraw(); }, 330); return; }
+      if (m === 'plot') { clearTimeout(tapTimer); tapTimer = setTimeout(function () { if (!PR.lock && PR.on) { prRemove(); dvCh.on = false; } dvRedraw(); }, DBL_MS); return; }
     }
     if (m === 'probe') { probeH = null; dvRedraw(); return; }
     if (tap) {
-      var now = Date.now(); var dd = now - lastTap.t < 320 && m === lastTap.z && Math.abs(sx - lastTap.x) < 30 && Math.abs(sy - lastTap.y) < 30;
+      var now = Date.now(); var dd = now - lastTap.t < DBL_MS && m === lastTap.z && Math.abs(sx - lastTap.x) < 30 && Math.abs(sy - lastTap.y) < 30;
       lastTap = { t: dd ? 0 : now, x: sx, y: sy, z: m };
       if (dd) { clearTimeout(tapTimer); dbl(m); e.preventDefault(); return; }
       if (m === 'plot' && !pnMode) {                                             // на панелях Deriv тап замер не ставит и не снимает; одиночный тап подтверждается паузой: второй тап за 320 мс — это двойной (сброс), замер не трогаем
         clearTimeout(tapTimer); var tx = sx;
-        tapTimer = setTimeout(function () { if (PR.lock) { /* замок */ } else if (PR.on) { prRemove(); dvCh.on = false; } else dvPin(tx, p); dvRedraw(); }, 330);
+        tapTimer = setTimeout(function () { if (PR.lock) { /* замок */ } else if (PR.on) { prRemove(); dvCh.on = false; } else dvPin(tx, p); dvRedraw(); }, DBL_MS);
       }
       return;
     }
@@ -1816,7 +1835,7 @@ function drawDepth(p) {
     c.strokeStyle = col; c.stroke();
   }
   c.save(); c.beginPath(); c.rect(L, 0, pw, Tp + ph + 1); c.clip();                  // линии за краем окна обрезаются
-  area(bp, COL.up, 'rgba(38,166,91,0.22)'); area(ap, COL.down, 'rgba(255,74,51,0.22)');
+  area(bp, COL.up, rgbaOf(COL.up, 0.22)); area(ap, COL.down, rgbaOf(COL.down, 0.22));
   c.restore();
   c.save(); c.textBaseline = 'middle';
   for (i = 0; i < pt.length; i++) { c.save(); c.translate(Math.round(X(pt[i])), Tp + ph + 5); c.rotate(-Math.PI / 2); txt(c, pl[i], 0, 0, 'right', COL.dim); c.restore(); }
@@ -2112,7 +2131,7 @@ function toggleMenu(btn, kind) {
   for (i = 0; i < items.length; i++) (function (idx) {
     var b = document.createElement('button'); b.type = 'button'; b.innerHTML = subHtml(items[idx]); if (idx === cur) b.className = 'on';
     b.onclick = function () {
-      if (kind === 'step') { stepIdx = sl[idx][0]; Feed.p = stepIdx; Feed.okStep = false; Feed.stepChanged(); }
+      if (kind === 'step') { stepIdx = sl[idx][0]; stepVal = sl[idx][1]; Feed.p = stepIdx; Feed.okStep = false; Feed.stepChanged(); }
       else if (kind === 'dp') { DP = dps[idx]; lsSet('bookDp', String(DP)); if (resolveSel()) Feed.okStep = false; Feed.refetch(); }
       else if (kind === 'tf') { if (TFS[idx] !== BTF) { BTF = TFS[idx]; lsSet('bookTf', String(BTF)); pvStart(); } } else { volMode = idx === 0 ? 'base' : (items.length === 3 && idx === 2) ? 'stable' : 'quote'; volBase = volMode === 'base'; lsSet('bookVol', volMode); }
       closeMenus(); updateBtns(); draw();
@@ -2222,7 +2241,7 @@ function goBack() {
 }
 function init() {
   document.documentElement.lang = LANG;
-  var v = parseInt(lsGet('bookP') || '3', 10); if (v >= 0 && v <= 7) stepIdx = v;
+  var v = parseInt(lsGet('bookP') || '3', 10); if (v >= 0 && v <= 66) stepIdx = v;
   seoTitle(); Feed.start(); setTimeout(regWorker, 2500);
   var back = byId('back'); back.title = T('back'); back.setAttribute('aria-label', T('back')); back.onclick = goBack;
   var cb = byId('chartBtn'); cb.title = T('chart'); cb.setAttribute('aria-label', T('chart')); cb.onclick = function () { location.href = rootPath() + 'chart-local.html' + pairQuery(); };

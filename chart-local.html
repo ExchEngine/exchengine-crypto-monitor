@@ -433,7 +433,7 @@
   </div>
   <div id="stage">
     <canvas id="cv" role="img" aria-label="Price chart"></canvas>
-    <div id="bld">2026-11-29 06:37</div>
+    <div id="bld">2026-12-02 20:48</div>
     <div id="msg"><div id="msgText"></div><button id="msgRetry" type="button" style="display:none"></button></div>
     <div id="note"></div>
     <button id="btnLatest" class="fab" type="button">&#9654;&#9654;</button>
@@ -2441,6 +2441,7 @@ function onDblClick(e) {
 // ---- касания ----
 var tc = null;                                                  // текущий жест: { mode:'pan'|'price'|'time'|'pinch'|'none', ... }
 var lpTimer = null; var lpActive = false;
+var DBL_MS = 370;                                                // окно двойного нажатия — одно на index, chart и book
 var lastTap = { t: 0, x: 0, y: 0 };
 var tapTm = 0;                                                   // отложенная обработка одиночного тапа (перекрестие): двойной тап её отменяет
 var samples = [];                                               // последние положения пальца для скорости броска
@@ -2559,7 +2560,7 @@ function onTouchEnd(e) {
   if (lpActive) { lpActive = false; return; }                   // перекрестие остаётся до следующего касания
   if (wasTap) {
     var now = Date.now();
-    var dbl = now - lastTap.t < 320 && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
+    var dbl = now - lastTap.t < DBL_MS && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
     lastTap = { t: dbl ? 0 : now, x: x, y: y };
     if (dbl) {
       clearTimeout(tapTm); tapTm = 0; chOn = false;
@@ -2577,7 +2578,7 @@ function onTouchEnd(e) {
         if (selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); }
         if (chOn) chOn = false; else { chOn = true; chX = x; chY = y; }
         invalidate();
-      }, 330);
+      }, DBL_MS);
     }
     return;
   }
