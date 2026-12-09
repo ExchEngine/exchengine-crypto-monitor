@@ -433,7 +433,7 @@
   </div>
   <div id="stage">
     <canvas id="cv" role="img" aria-label="Price chart"></canvas>
-    <div id="bld">2026-12-02 20:48</div>
+    <div id="bld">2026-12-09 15:21</div>
     <div id="msg"><div id="msgText"></div><button id="msgRetry" type="button" style="display:none"></button></div>
     <div id="note"></div>
     <button id="btnLatest" class="fab" type="button">&#9654;&#9654;</button>
@@ -974,7 +974,8 @@ var TITLE_PRICE = false;                                                  // tru
 // Язык и настройки: приоритет у localStorage (то, что выбрано на главной); адрес и готовая страница дают только то, чего в хранилище нет.
 var LANG = inList(SUPPORTED, lsGet('lang')) ? lsGet('lang') : inList(SUPPORTED, window.__LANG) ? window.__LANG : inList(SUPPORTED, QS.lang) ? QS.lang : 'en';
 function freshLang() { var s = lsGet('lang'); return inList(SUPPORTED, s) ? s : LANG; }          // язык для ссылок на другие страницы: всегда актуальный
-var TF = parseInt(lsGet('chartTf') || QS.tf || '60', 10);
+function tfKey() { return 'chartTf:' + EX + ':' + BASE + ':' + QUOTE; }                  // период — свой для каждой пары-биржи (нет своего — QS.tf или 1h)
+var TF = parseInt(lsGet(tfKey()) || QS.tf || '60', 10);
 if (!inList(TFS, TF)) TF = 60;
 var DEBUG = QS.debug === '1';
 function T(key) { var d = I18N[LANG]; return (d && d[key]) || I18N.en[key] || key; }
@@ -1454,9 +1455,9 @@ function lastIndex() {
 }
 function lastPriceText() { var i = D && D.n ? lastIndex() : -1; return i >= 0 ? fmtP(D.c[i], decFor(D.c[i]), true) : ''; }
 
-function setTf(tf) {
+function setTf(tf, keep) {
   if (!inList(TFS, tf)) return;
-  TF = tf; lsSet('chartTf', String(tf));
+  TF = tf; if (!keep) { lsSet(tfKey(), String(tf)); lsSet('chartTf', String(tf)); }   // keep — смена пары: ничего не записываем; общий chartTf остаётся как был (период по умолчанию для Книги, экспорт)
   gen += 1; loadingLeft = false; polling = false; initialDone = false;
   D = newData(tf); manual = false; chOn = false; AXW = 56;
   applyAxisSize();
@@ -2441,7 +2442,6 @@ function onDblClick(e) {
 // ---- касания ----
 var tc = null;                                                  // текущий жест: { mode:'pan'|'price'|'time'|'pinch'|'none', ... }
 var lpTimer = null; var lpActive = false;
-var DBL_MS = 370;                                                // окно двойного нажатия — одно на index, chart и book
 var lastTap = { t: 0, x: 0, y: 0 };
 var tapTm = 0;                                                   // отложенная обработка одиночного тапа (перекрестие): двойной тап её отменяет
 var samples = [];                                               // последние положения пальца для скорости броска
@@ -2560,7 +2560,7 @@ function onTouchEnd(e) {
   if (lpActive) { lpActive = false; return; }                   // перекрестие остаётся до следующего касания
   if (wasTap) {
     var now = Date.now();
-    var dbl = now - lastTap.t < DBL_MS && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
+    var dbl = now - lastTap.t < 320 && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
     lastTap = { t: dbl ? 0 : now, x: x, y: y };
     if (dbl) {
       clearTimeout(tapTm); tapTm = 0; chOn = false;
@@ -2578,7 +2578,7 @@ function onTouchEnd(e) {
         if (selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); }
         if (chOn) chOn = false; else { chOn = true; chX = x; chY = y; }
         invalidate();
-      }, DBL_MS);
+      }, 330);
     }
     return;
   }
@@ -5254,7 +5254,7 @@ window.addEventListener('message', function (e) {
 function applyPair() {
   selO = null; tool = null; od = null; closeEditor(); closeMenus(); loadStores(); qrReset();
   seoTitle(); updateSbar();
-  setTf(TF);
+  var ptf = parseInt(lsGet(tfKey()), 10); setTf(inList(TFS, ptf) ? ptf : 60, true);   // у каждой пары свой период; нет сохранённого — 1h
 }
 function seoTitle() {
   var pair = BASE + '/' + QUOTE; var tt = byId('title');
@@ -5267,6 +5267,29 @@ function seoTitle() {
   document.title = pair + ' chart on ' + EXCH_NAMES[EX] + ' — candles, indicators, drawing tools | ExchEngine';
   var m = document.querySelector('meta[name="robots"]'); if (m) m.setAttribute('content', 'noindex, follow');   // варианты по параметрам и ручной выбор — не для поиска
   var c = document.querySelector('link[rel="canonical"]'); if (c && c.parentNode) c.parentNode.removeChild(c);
+  canonToPage(pair);
+}
+/** Для главных монет есть готовые страницы /chart-<монета>-usdt-<биржа>.html. Если такая страница отвечает 200, вариант по параметрам
+ *  получает canonical на неё (и перестаёт быть noindex: это дубль, а не отдельная страница). Нет страницы (биржа ещё не выпущена, нет цены) — остаётся noindex. */
+var CANON_MAIN = { BTC: 1, ETH: 1, XRP: 1, SOL: 1, DOGE: 1, LTC: 1 }, canonSeq = 0;
+function canonToPage(pair) {
+  if (PRE || !(EX === 'binance' || CANON_MAIN[BASE])) return;
+  if (!(QUOTE === 'USDT' || (QUOTE === 'USD' && EX === 'coinbase'))) return;
+  if (!/^[A-Za-z0-9]{1,20}$/.test(BASE)) return;
+  var path = '/chart-' + BASE.toLowerCase() + '-usdt-' + EX + '.html', my = ++canonSeq;
+  try {
+    var x = new XMLHttpRequest(); x.open('GET', path, true);
+    x.onreadystatechange = function () {
+      if (x.readyState < 2) return;
+      var ok = x.status === 200; try { x.abort(); } catch (e) { }
+      if (!ok || my !== canonSeq) return;                         // ответ устарел (пара сменилась) или страницы нет
+      var l = document.querySelector('link[rel="canonical"]');
+      if (!l) { l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); }
+      l.href = location.protocol + '//' + location.host + path;
+      var r = document.querySelector('meta[name="robots"]'); if (r) r.setAttribute('content', 'index, follow');
+    };
+    x.send();
+  } catch (e) { }
 }
 function init() {
   document.documentElement.lang = LANG;
