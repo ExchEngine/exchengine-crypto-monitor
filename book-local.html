@@ -406,7 +406,7 @@
       <div id="r2"><button id="multi" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="miter" aria-hidden="true"><rect x="4.5" y="8.5" width="11" height="11"></rect><path d="M8.5 8.5V4.5h11v11h-4"></path></svg></button><button id="btnRefresh" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(-0.6 0.3)"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></g></svg></button></div>
     </div>
   </div>
-  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-12-09 16:00</div></div>
+  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-12-14 20:29</div></div>
 </div>
 
 <!--SEO-BODY:BEGIN (rewritten by book-server; visually hidden text for screen readers and crawlers)-->
@@ -447,6 +447,7 @@ window.__bookApp = 1;
 var SUPPORTED = ['ru', 'en', 'zh', 'es', 'fr', 'de', 'el', 'id', 'it', 'ja', 'ko', 'mn', 'pt', 'tr', 'uk', 'vi', 'fi', 'lv', 'pl', 'sw', 'th', 'ha'];
 var EXCH_NAMES = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX', mexc: 'MEXC', gateio: 'Gate.io', kucoin: 'KuCoin', kraken: 'Kraken',
   poloniex: 'Poloniex', bitget: 'Bitget', bingx: 'BingX', coinbase: 'Coinbase', htx: 'HTX' };
+function isEx(x) { return typeof x === 'string' && Object.prototype.hasOwnProperty.call(EXCH_NAMES, x); }   // биржа только из объявленного списка: EXCH_NAMES['constructor'] / ['toString'] без этого проходили бы как «есть»
 var TABS = { ord: 'Orders', trd: 'Trades', dep: 'Depth' };                      // названия вкладок и кнопок — английские во всех языках
 var DEF_ORDER = ['ord', 'trd', 'dep'];
 // Переведены подсказки кнопок и сообщения; step/price/volume/time/total/spread и названия вкладок — английские во всех языках (кроме ru), как в chart.html
@@ -481,19 +482,50 @@ function byId(id) { return document.getElementById(id); }
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* хранилище недоступно */ } }
 function inList(a, x) { for (var i = 0; i < a.length; i++) if (a[i] === x) return true; return false; }
+// Белый список имён адреса (как option explicit): читаются только перечисленные имена, точное совпадение с учётом регистра, без декодирования имени
+// (%65x или EX не равны ex); имя повторилось — действует первое; символы { и } в значении отбрасываются (текст внутри остаётся). Всё прочее (utm_*, fbclid, gclid, yclid, чужие и придуманные имена) страницей не
+// обрабатывается и в код не попадает: остаётся только строкой в журнале nginx (vis.sh показывает такие имена отдельным блоком). ref читается своим шаблоном ниже.
+var QNAMES = { ex: 1, base: 1, quote: 1, lang: 1, note: 1 };
 function parseQuery() {
-  var o = {}; var s = location.search.replace(/^\?/, ''); if (!s) return o;
+  var o = {}; var s = location.search.replace(/^\?/, '');
+  if (!s) return o;
   var parts = s.split('&');
-  for (var i = 0; i < parts.length; i++) { var kv = parts[i].split('='); try { o[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' ')); } catch (e) { /* битый параметр */ } }
+  for (var i = 0; i < parts.length; i++) {
+    var p = parts[i]; var e = p.indexOf('=');
+    if (e < 1) continue;
+    var k = p.slice(0, e);
+    if (!QNAMES.hasOwnProperty(k) || o.hasOwnProperty(k)) continue;
+    try { o[k] = decodeURIComponent(p.slice(e + 1).replace(/\+/g, ' ')).replace(/[{}]/g, ''); } catch (x) { /* битое значение пропускается */ }   // фигурные скобки как символы исключаются, остаётся текст между ними
+  }
   return o;
 }
 var QS = parseQuery();
-var PRE = window.__PAIR && EXCH_NAMES[window.__PAIR.ex] && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.base || '') && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.quote || '') ? window.__PAIR : null;
-var EX = PRE ? PRE.ex : (/^[a-z]{3,12}$/.test(QS.ex || '') && EXCH_NAMES[QS.ex] ? QS.ex : 'binance');
+var PRE = window.__PAIR && isEx(window.__PAIR.ex) && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.base || '') && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.quote || '') ? window.__PAIR : null;
+var EX = PRE ? PRE.ex : (/^[a-z]{3,12}$/.test(QS.ex || '') && isEx(QS.ex) ? QS.ex : 'binance');
 window.getEx = function () { return EX; }; window.getLang = function () { return LANG; };                    // для окна предупреждения о статусе биржи (скрипт в конце страницы)
 var BASE = PRE ? String(PRE.base).toUpperCase() : (/^[A-Za-z0-9]{1,20}$/.test(QS.base || '') ? QS.base.toUpperCase() : 'BTC');
 var QUOTE = PRE ? String(PRE.quote).toUpperCase() : (/^[A-Za-z0-9]{1,20}$/.test(QS.quote || '') ? QS.quote.toUpperCase() : 'USDT');
 var NOTE_ID = /^[A-Za-z0-9_-]{1,40}$/.test(QS.note || '') ? QS.note : '';          // заметка индекса, с которой открыта страница ('' — пришли не с индекса); живёт в адресе
+// Переименование монеты (TON → GRAM): сервер ответил парой под новым именем (as = «БАЗА/КОТИРУЕМАЯ»). Всё, что хранится под ключом «…:биржа:БАЗА:КОТИРУЕМАЯ»
+// (разметка и индикаторы чарта, период, замеры стакана), переезжает на новое имя; страница открывается заново с новой парой в адресе (один раз за вкладку и пару).
+// Если новый ключ уже есть, он главнее, старый остаётся. true — переход начат.
+function rnSwitch(as) {
+  var m = /^([A-Za-z0-9]{1,20})\/([A-Za-z0-9]{1,20})$/.exec(String(as || ''));
+  if (!m) return false;
+  var nb = m[1].toUpperCase(); var nq = m[2].toUpperCase();
+  if (nb === BASE && nq === QUOTE) return false;
+  var mark = EX + ':' + BASE + ':' + QUOTE + '>' + nb + ':' + nq;
+  try { if (sessionStorage.getItem('rnGo') === mark) return false; sessionStorage.setItem('rnGo', mark); } catch (e) { /* без хранилища: охрана от повтора — только смена адреса */ }
+  try {
+    var suf = ':' + EX + ':' + BASE + ':' + QUOTE; var nsuf = ':' + EX + ':' + nb + ':' + nq; var ks = []; var i;
+    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.length > suf.length && k.slice(-suf.length) === suf) ks.push(k); }
+    for (i = 0; i < ks.length; i++) { var nk = ks[i].slice(0, ks[i].length - suf.length) + nsuf; if (localStorage.getItem(nk) === null) { localStorage.setItem(nk, localStorage.getItem(ks[i])); localStorage.removeItem(ks[i]); } }
+  } catch (e2) { /* хранилище недоступно */ }
+  var q = '?ex=' + EX + '&base=' + nb + '&quote=' + nq;
+  var ex2 = ['tf', 'lang', 'note']; for (i = 0; i < ex2.length; i++) if (QS[ex2[i]]) q += '&' + ex2[i] + '=' + encodeURIComponent(QS[ex2[i]]);
+  location.replace(location.pathname.replace(/[^\/]*$/, '') + 'book-local.html' + q);
+  return true;
+}
 function noteQ() { return NOTE_ID ? '&note=' + encodeURIComponent(NOTE_ID) : ''; }
 var NAVT = (function () {                                                // как страница открыта: 'navigate' — переход, 'reload' — «Обновить», 'back_forward' — возврат/восстановление вкладки
   try {
@@ -812,6 +844,7 @@ function feedPoll() {
   }
   function got(r) {
     if (!r.ok) { feedFail(r.reason === 'loading' ? 'loading' : r.reason === 'busy' ? 'busy' : r.reason === 'no_data' || r.reason === 'unsupported' ? 'nodata' : 'rate'); feedLater(r.reason === 'loading' ? 1500 : r.reason === 'rate' ? 15000 : 5000); return; }
+    if (r.as && rnSwitch(r.as)) return;          // монета переименована: пара под новым именем
     if (!r.bids.length || !r.asks.length) { feedFail('loading'); feedLater(1500); return; }
     Feed.bad = 0; Feed.cyc = 0; showStale(false); setOld(r.stale ? (r.age || 1) : 0); Feed.state = 'live'; showMsg(''); Feed.okStep = true; lsSet('bookP', String(stepIdx)); stepVal = stepOfIdx(stepIdx) || stepVal;
     if (!isOn('dep') && asked !== stepIdx) { feedLater(0); return; }                              // шаг сменили, пока шёл запрос: ответ не годится
@@ -863,7 +896,9 @@ function dpdKey() { return 'bookDpD:' + EX + ':' + BASE + ':' + QUOTE; }       /
 function dpLoad(k) { var v = lsGet(k); if (v === 'max') return 'max'; v = parseFloat(v); return v > 0 ? v : 0; }
 var DP = dpLoad(dpKey());                                                       // выбор посетителя для Ордеров (0 — не выбирал → max)
 var DPD = dpLoad(dpdKey());                                                     // то же для Глубины: первичный независимый параметр — задаёт только окно (масштаб) графика по умолчанию
-var DPDE = 'max';                                                               // действующее значение Глубины с учётом пары
+function stablePair() { return !!(STABLE_Q[BASE] && STABLE_Q[QUOTE]); }          // оба актива — стейблкоины (та же проверка, что выбирает ряд Δ%)
+function dpdDef() { return stablePair() ? 5 : 'max'; }                           // умолчание Δ% Глубины, пока посетитель не выбирал: стейбл/стейбл — 5 (глубина собрана у цены), остальные — max
+var DPDE = dpdDef();                                                            // действующее значение Глубины с учётом пары
 var DPE = 'max';                                                                // действующее значение с учётом пары
 function midNow() { var b = Feed.book; return b && b.bids.length && b.asks.length ? (b.bids[0][0] + b.asks[0][0]) / 2 : (Feed.last || 0); }
 function lvlCover(L) { return L.length > 3 && L[2] > 0 && L[3] > 0 ? Math.min(L[2], L[3]) : Infinity; }
@@ -914,7 +949,7 @@ function clampDp(want, opts) {                                                  
 function resolveSel() {
   if (!Feed.levels || !(Feed.rb > 0) || !(Feed.ra > 0)) return false;
   var opts = dpOptions(); var i;
-  DPDE = clampDp(DPD, opts);
+  DPDE = clampDp(DPD || dpdDef(), opts);
   DPE = clampDp(DP, opts);
   var ok = okLevels(); var cur = -1; for (i = 0; i < ok.length; i++) if (ok[i][0] === stepIdx) cur = i;
   if (cur >= 0) return false;
@@ -1432,7 +1467,7 @@ function prDefPct(pc) {                                                         
 }
 function prHold() { return PR.on || PR.lock; }                                  // замер задан или заперт — наведение/долгое нажатие свой замер не рисуют
 function prLoad() {
-  PR = { on: true, kind: 'pct', val: 10, lock: false, u: '' };                  // нет сохранённых данных пары — проба включена, ±10 %
+  PR = { on: true, kind: 'pct', val: stablePair() ? 1 : 10, lock: false, u: '' };   // нет сохранённых данных пары — проба включена: ±10 % (стейбл/стейбл — ±1 %)
   try {
     var o = JSON.parse(lsGet(prKey()) || 'null'); if (o instanceof Array) o = o[0];
     var pf = JSON.parse(lsGet(prPrefKey()) || 'null'); var src = null; var on = false;
@@ -2183,7 +2218,7 @@ window.addEventListener('message', function (e) {
   if (d.type === 'pickReady') { hidePickLoad(); return; }
   closePick();
   if (d.type !== 'pairPicked') return;
-  if (!EXCH_NAMES[d.ex] || !/^[A-Za-z0-9]{1,20}$/.test(d.base || '') || !/^[A-Za-z0-9]{1,20}$/.test(d.quote || '')) return;
+  if (!isEx(d.ex) || !/^[A-Za-z0-9]{1,20}$/.test(d.base || '') || !/^[A-Za-z0-9]{1,20}$/.test(d.quote || '')) return;
   var base = String(d.base).toUpperCase(); var quote = String(d.quote).toUpperCase();
   var noteChanged = false;
   if (/^[A-Za-z0-9_-]{1,40}$/.test(d.note || '') && d.note !== NOTE_ID) { NOTE_ID = d.note; noteChanged = true; }   // сохранили (новую или изменённую) заметку: дальше работаем с ней
@@ -2191,7 +2226,7 @@ window.addEventListener('message', function (e) {
   EX = d.ex; BASE = base; QUOTE = quote; applyPair();
   fixUrl();
 });
-function applyPair() { prClose(); prLoad(); DP = dpLoad(dpKey()); DPD = dpLoad(dpdKey()); DPE = DP || 'max'; DPDE = DPD || 'max'; seoTitle(); Feed.start(); updateBtns(); layout(); }
+function applyPair() { prClose(); prLoad(); DP = dpLoad(dpKey()); DPD = dpLoad(dpdKey()); DPE = DP || 'max'; DPDE = DPD || dpdDef(); seoTitle(); Feed.start(); updateBtns(); layout(); }
 function pairQuery() { return '?ex=' + encodeURIComponent(EX) + '&base=' + encodeURIComponent(BASE) + '&quote=' + encodeURIComponent(QUOTE) + '&lang=' + encodeURIComponent(freshLang()) + noteQ(); }
 function fixUrl() { try { if (window.history && history.replaceState && location.protocol !== 'file:') history.replaceState(null, '', pairQuery()); } catch (er) { /* адрес не меняем */ } }
 

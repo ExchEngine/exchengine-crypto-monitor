@@ -433,7 +433,7 @@
   </div>
   <div id="stage">
     <canvas id="cv" role="img" aria-label="Price chart"></canvas>
-    <div id="bld">2026-12-09 15:21</div>
+    <div id="bld">2026-12-14 20:29</div>
     <div id="msg"><div id="msgText"></div><button id="msgRetry" type="button" style="display:none"></button></div>
     <div id="note"></div>
     <button id="btnLatest" class="fab" type="button">&#9654;&#9654;</button>
@@ -492,6 +492,7 @@
 
 var EXCH_NAMES = { binance: 'Binance', bybit: 'Bybit', okx: 'OKX', mexc: 'MEXC', gateio: 'Gate.io', kucoin: 'KuCoin', kraken: 'Kraken',
   poloniex: 'Poloniex', bitget: 'Bitget', bingx: 'BingX', coinbase: 'Coinbase', htx: 'HTX' };
+function isEx(x) { return typeof x === 'string' && Object.prototype.hasOwnProperty.call(EXCH_NAMES, x); }   // биржа только из объявленного списка: EXCH_NAMES['constructor'] / ['toString'] без этого проходили бы как «есть»
 var TFS = [1, 3, 5, 15, 30, 60, 120, 240, 360, 720, 1440, 5760, 10080];
 var TF_LABEL = { 1: '1m', 3: '3m', 5: '5m', 15: '15m', 30: '30m', 60: '1h', 120: '2h', 240: '4h', 360: '6h', 720: '12h', 1440: '1D', 5760: '4d', 10080: '1W' };
 var MIN = 60000;
@@ -922,13 +923,20 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* хра
 function inList(a, x) { for (var i = 0; i < a.length; i++) if (a[i] === x) return true; return false; }
 
 // ---- параметры страницы ----
+// Белый список имён адреса (как option explicit): читаются только перечисленные имена, точное совпадение с учётом регистра, без декодирования имени
+// (%65x или EX не равны ex); имя повторилось — действует первое; символы { и } в значении отбрасываются (текст внутри остаётся). Всё прочее (utm_*, fbclid, gclid, yclid, чужие и придуманные имена) страницей не
+// обрабатывается и в код не попадает: остаётся только строкой в журнале nginx (vis.sh показывает такие имена отдельным блоком). ref читается своим шаблоном ниже.
+var QNAMES = { ex: 1, base: 1, quote: 1, tf: 1, lang: 1, note: 1, debug: 1 };
 function parseQuery() {
   var o = {}; var s = location.search.replace(/^\?/, '');
   if (!s) return o;
   var parts = s.split('&');
   for (var i = 0; i < parts.length; i++) {
-    var kv = parts[i].split('=');
-    try { o[decodeURIComponent(kv[0])] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' ')); } catch (e) { /* битый параметр пропускается */ }
+    var p = parts[i]; var e = p.indexOf('=');
+    if (e < 1) continue;
+    var k = p.slice(0, e);
+    if (!QNAMES.hasOwnProperty(k) || o.hasOwnProperty(k)) continue;
+    try { o[k] = decodeURIComponent(p.slice(e + 1).replace(/\+/g, ' ')).replace(/[{}]/g, ''); } catch (x) { /* битое значение пропускается */ }   // фигурные скобки как символы исключаются, остаётся текст между ними
   }
   return o;
 }
@@ -961,21 +969,41 @@ var QS = parseQuery();
   if (o.note) QS.note = String(o.note);
 })();
 // Готовая страница пары (её создаёт gen-chart-pages.js) задаёт пару в window.__PAIR и не показывает окно выбора; обычный вход по адресу берёт пару из параметров.
-var PRE = window.__PAIR && EXCH_NAMES[window.__PAIR.ex] && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.base || '') && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.quote || '') ? window.__PAIR : null;
+var PRE = window.__PAIR && isEx(window.__PAIR.ex) && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.base || '') && /^[A-Za-z0-9]{1,20}$/.test(window.__PAIR.quote || '') ? window.__PAIR : null;
 var HAS_PAIR = !!(PRE || QS.ex || QS.base || QS.quote);                  // false — пара по умолчанию (BTC/USDT, Binance)
-var EX = PRE ? PRE.ex : (/^[a-z]{3,12}$/.test(QS.ex || '') && EXCH_NAMES[QS.ex] ? QS.ex : 'binance');
+var EX = PRE ? PRE.ex : (/^[a-z]{3,12}$/.test(QS.ex || '') && isEx(QS.ex) ? QS.ex : 'binance');
 window.getEx = function () { return EX; }; window.getLang = function () { return LANG; };                    // для окна предупреждения о статусе биржи (скрипт в конце страницы)
 var BASE = PRE ? String(PRE.base).toUpperCase() : (/^[A-Za-z0-9]{1,20}$/.test(QS.base || '') ? QS.base.toUpperCase() : 'BTC');
 var QUOTE = PRE ? String(PRE.quote).toUpperCase() : (/^[A-Za-z0-9]{1,20}$/.test(QS.quote || '') ? QS.quote.toUpperCase() : 'USDT');
 var NOTE_ID = /^[A-Za-z0-9_-]{1,40}$/.test(QS.note || '') ? QS.note : '';   // заметка индекса, с которой открыт чарт ('' — пришли не с индекса)
 function savePair() { try { sessionStorage.setItem('chartPair', JSON.stringify({ ex: EX, base: BASE, quote: QUOTE, note: NOTE_ID })); } catch (e) { /* без хранилища — пара не переживёт обновление */ } }
 if (HAS_PAIR) savePair();
+// Переименование монеты (TON → GRAM): сервер ответил парой под новым именем (as = «БАЗА/КОТИРУЕМАЯ»). Всё, что хранится под ключом «…:биржа:БАЗА:КОТИРУЕМАЯ»
+// (разметка и индикаторы чарта, период, замеры стакана), переезжает на новое имя; страница открывается заново с новой парой в адресе (один раз за вкладку и пару).
+// Если новый ключ уже есть, он главнее, старый остаётся. true — переход начат.
+function rnSwitch(as) {
+  var m = /^([A-Za-z0-9]{1,20})\/([A-Za-z0-9]{1,20})$/.exec(String(as || ''));
+  if (!m) return false;
+  var nb = m[1].toUpperCase(); var nq = m[2].toUpperCase();
+  if (nb === BASE && nq === QUOTE) return false;
+  var mark = EX + ':' + BASE + ':' + QUOTE + '>' + nb + ':' + nq;
+  try { if (sessionStorage.getItem('rnGo') === mark) return false; sessionStorage.setItem('rnGo', mark); } catch (e) { /* без хранилища: охрана от повтора — только смена адреса */ }
+  try {
+    var suf = ':' + EX + ':' + BASE + ':' + QUOTE; var nsuf = ':' + EX + ':' + nb + ':' + nq; var ks = []; var i;
+    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.length > suf.length && k.slice(-suf.length) === suf) ks.push(k); }
+    for (i = 0; i < ks.length; i++) { var nk = ks[i].slice(0, ks[i].length - suf.length) + nsuf; if (localStorage.getItem(nk) === null) { localStorage.setItem(nk, localStorage.getItem(ks[i])); localStorage.removeItem(ks[i]); } }
+  } catch (e2) { /* хранилище недоступно */ }
+  var q = '?ex=' + EX + '&base=' + nb + '&quote=' + nq;
+  var ex2 = ['tf', 'lang', 'note']; for (i = 0; i < ex2.length; i++) if (QS[ex2[i]]) q += '&' + ex2[i] + '=' + encodeURIComponent(QS[ex2[i]]);
+  location.replace(location.pathname.replace(/[^\/]*$/, '') + 'chart-local.html' + q);
+  return true;
+}
 var TITLE_PRICE = false;                                                  // true — цена в заголовке вкладки (для поиска заголовок должен быть стабильным)
 // Язык и настройки: приоритет у localStorage (то, что выбрано на главной); адрес и готовая страница дают только то, чего в хранилище нет.
 var LANG = inList(SUPPORTED, lsGet('lang')) ? lsGet('lang') : inList(SUPPORTED, window.__LANG) ? window.__LANG : inList(SUPPORTED, QS.lang) ? QS.lang : 'en';
 function freshLang() { var s = lsGet('lang'); return inList(SUPPORTED, s) ? s : LANG; }          // язык для ссылок на другие страницы: всегда актуальный
 function tfKey() { return 'chartTf:' + EX + ':' + BASE + ':' + QUOTE; }                  // период — свой для каждой пары-биржи (нет своего — QS.tf или 1h)
-var TF = parseInt(lsGet(tfKey()) || QS.tf || '60', 10);
+var TF = parseInt(lsGet(tfKey()) || (/^[0-9]{1,5}$/.test(QS.tf || '') ? QS.tf : '') || '60', 10);
 if (!inList(TFS, TF)) TF = 60;
 var DEBUG = QS.debug === '1';
 function T(key) { var d = I18N[LANG]; return (d && d[key]) || I18N.en[key] || key; }
@@ -1386,6 +1414,7 @@ function loadInitial(auto) {
       return;
     }
     if (!respOk(r, D.tf)) { showMsg(T('err'), true); return; }
+    if (r.as && rnSwitch(r.as)) return;          // монета переименована: пара под новым именем
     initRound = 0;
     noteResp(r);
     merge(r); fixForming(r.now);
@@ -5243,7 +5272,7 @@ window.addEventListener('message', function (e) {
   if (d.type === 'pickReady') { hidePickLoad(); return; }
   closePick();
   if (d.type !== 'pairPicked') return;
-  if (!EXCH_NAMES[d.ex] || !/^[A-Za-z0-9]{1,20}$/.test(d.base || '') || !/^[A-Za-z0-9]{1,20}$/.test(d.quote || '')) return;   // пара уже проверена в модалке; здесь — только защита от мусора
+  if (!isEx(d.ex) || !/^[A-Za-z0-9]{1,20}$/.test(d.base || '') || !/^[A-Za-z0-9]{1,20}$/.test(d.quote || '')) return;   // пара уже проверена в модалке; здесь — только защита от мусора
   var base = String(d.base).toUpperCase(); var quote = String(d.quote).toUpperCase();
   if (/^[A-Za-z0-9_-]{1,40}$/.test(d.note || '')) { NOTE_ID = d.note; savePair(); }   // сохранили (новую или изменённую) заметку: дальше работаем с ней
   if (d.ex === EX && base === BASE && quote === QUOTE) return;

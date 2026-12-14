@@ -3184,6 +3184,40 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     padding: 0 0.2rem;
     margin: 0 0 var(--controlGap) 0;
   }
+  /* Subject label row: the label on the left, the remaining-characters counter above the RIGHT edge of the input (the input is followed
+     by the check slot of --iconW and one --controlGap, so the counter is held back by exactly that). Same blue as the message counter. */
+  .contactsHintRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: 0 0 var(--controlGap) 0;
+  }
+  .contactsHintRow #contactsFieldSubjectHint { margin: 0; }
+  /* While the virtual keyboard is up (set by the script that follows the visual viewport): the dialog's backdrop is exactly the visible
+     part of the screen, the box fits into it and scrolls inside. The dialog then stays where it is on the screen when the keyboard
+     comes and goes (the system also hides it by itself on a long press, to show Paste), instead of the whole page panning up and down. */
+  #contactsModal.kbOn { bottom: auto; }
+  #contactsModal.kbOn .modalBox { max-height: calc(var(--kbH, 100vh) - 0.6rem); }
+  .contactsFieldCounter {
+    padding-right: calc(var(--iconW) + 2 * var(--controlGap));   /* the input's right edge, then one standard indent inward (as the message counter) */
+    font-size: 0.65rem;
+    line-height: 1.2;
+    color: #4a9eff;
+    pointer-events: none;
+  }
+  /* The whole dialog is user-select:none (see .modalBox); on some Android WebViews a text-selectable field under a non-selectable
+     ancestor does not take a long press / a horizontal drag (paste, caret, scrolling a long line). So inside the contact form the
+     selectable state starts at the form itself and everything that is not a field is switched off again. */
+  #contactsForm {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  #contactsForm :not(input):not(textarea) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   /* Subject field → email field = --rowStackGap (email hint has no top pad). */
   #contactsModal .noteNameRow {
     margin-bottom: calc(2rem + var(--controlGap) - 0.96rem);
@@ -3231,8 +3265,21 @@ if (window.__pick) document.documentElement.className += ' pickMode';
        given this project's Windows 7 / Android 7 compatibility target. */
     resize: none;
     min-height: 6rem;
+    padding-top: 1.2rem; /* room for the remaining-characters counter in the top-right corner */
+  }
+  .contactsMessageWrap {
+    position: relative;
     /* → captcha row = --rowStackGap (captcha hint has no top pad). */
     margin-bottom: calc(2rem + var(--controlGap) - 0.96rem);
+  }
+  .contactsMessageCounter {
+    position: absolute;
+    top: 4px;
+    right: var(--controlGap);
+    font-size: 0.65rem;
+    line-height: 1;
+    color: #4a9eff;
+    pointer-events: none;
   }
   .contactsCaptchaRow {
     display: flex;
@@ -6577,7 +6624,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
 <div class="infoPanelLegalHeader"><div class="infoPanelTitle">Exchange Engine That Never Stops</div></div>
 <div class="docFooter docFooterLinks"><a class="docFooterLink" href="https://www.exchengine.com/about.html">About Us</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/contacts.html">Contacts</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/disclaimer.html">Disclaimer</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/privacy.html">Privacy Policy</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/terms.html">Terms of Service</a></div>
 <div class="infoPanelLegalCopy"><img class="legalCopyLogo" loading="lazy" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins">ExchEngine © 2005–2026. Released under the MIT License.</div>
-<div class="infoPanelBld">2026-12-04 12:31</div>
+<div class="infoPanelBld">2026-12-14 20:29</div>
 </section>
 </div>
 </div>
@@ -6990,9 +7037,12 @@ if (window.__pick) document.documentElement.className += ' pickMode';
         </div>
         <div id="contactsToBody" class="contactsToBody" style="display:none"></div>
 
-        <div id="contactsFieldSubjectHint" class="searchHint"></div>
+        <div class="contactsHintRow">
+          <div id="contactsFieldSubjectHint" class="searchHint"></div>
+          <div id="contactsSubjectCounter" class="contactsFieldCounter" aria-hidden="true">250/250</div>
+        </div>
         <div class="noteNameRow">
-          <input id="contactsSubjectInput" class="modalTitleNameInput contactsPlainInput" type="text" maxlength="120" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <input id="contactsSubjectInput" class="modalTitleNameInput contactsPlainInput" type="text" maxlength="250" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
           <span id="contactsSubjectIndicator" class="sideSlotBtn checkSlot noteNameDupIndicator contactsSubjectIndicator" data-state="empty" aria-hidden="true">
             <span class="dupChecks">
               <span class="exchangeTradesCheck">✓</span>
@@ -7051,7 +7101,10 @@ if (window.__pick) document.documentElement.className += ' pickMode';
             </button>
           </div>
         </div>
-        <textarea id="contactsMessageInput" class="contactsMessageInput" maxlength="5000" autocomplete="off" autocorrect="off" spellcheck="true" rows="6"></textarea>
+        <div class="contactsMessageWrap">
+          <textarea id="contactsMessageInput" class="contactsMessageInput" maxlength="5000" autocomplete="off" autocorrect="off" spellcheck="true" rows="6"></textarea>
+          <div id="contactsMessageCounter" class="contactsMessageCounter" aria-hidden="true">5000/5000</div>
+        </div>
 
         <!-- Captcha: stubbed — no real image/verification yet, see
              server /api/contact in the JS. Markup/layout final. -->
@@ -16932,6 +16985,7 @@ function migrateWatchlistNames() {
   if (changed) saveWatchlist(watchlist);
 }
 migrateWatchlistNames();
+setTimeout(rnFetch, 1500);   // coin renaming rules (renames.json): search by old names
 
 // Dedup by ALL FOUR instrument fields — BTC/USDT on Binance and
 // BTC/USDT on Bybit are two different entries, not one and the same.
@@ -18159,6 +18213,7 @@ function contactsMsgUndoApply(index) {
   el.value = contactsMsgUndoStack[contactsMsgUndoIndex];
   contactsMsgUndoSuppress = false;
   contactsMsgUndoRefreshButtons();
+  contactsUpdateMessageCounter();
 }
 document.getElementById('contactsMessageInput').addEventListener('input', (e) => {
   // Debounced push (400ms of no further typing) so every keystroke does
@@ -18185,6 +18240,12 @@ document.getElementById('contactsUndoBtn').addEventListener('click', () => conta
 document.getElementById('contactsRedoBtn').addEventListener('click', () => contactsUndoApplyAndBlur(contactsMsgUndoIndex + 1));
 document.getElementById('contactsRedoEndBtn').addEventListener('click', () => contactsUndoApplyAndBlur(contactsMsgUndoStack.length - 1));
 
+// remaining characters of the message: left/limit, in the top-right corner of the field
+function contactsUpdateMessageCounter() {
+  var el = document.getElementById('contactsMessageInput');
+  var c = document.getElementById('contactsMessageCounter');
+  if (el && c) c.textContent = Math.max(0, el.maxLength - el.value.length) + '/' + el.maxLength;
+}
 // Copy is enabled only while there is something to copy (the message
 // field non-empty); Send only once every required field is filled in AND
 // valid: Subject non-empty, Message non-empty, the captcha answer
@@ -18193,6 +18254,7 @@ document.getElementById('contactsRedoEndBtn').addEventListener('click', () => co
 // reply-to email in a plausible address format (isPlausibleEmail — the
 // same check the email indicator itself already uses).
 function contactsUpdateActionButtonsState() {
+  contactsUpdateMessageCounter();
   const subjectFilled = !!document.getElementById('contactsSubjectInput').value.trim();
   const messageFilled = !!document.getElementById('contactsMessageInput').value.trim();
   const captchaFilled = !!document.getElementById('contactsCaptchaInput').value.trim();
@@ -18201,9 +18263,85 @@ function contactsUpdateActionButtonsState() {
   document.getElementById('contactsSendBtn').disabled = !(subjectFilled && messageFilled && captchaFilled && emailValid);
 }
 function contactsUpdateSubjectIndicator() {
+  const subjectEl = document.getElementById('contactsSubjectInput');
+  const subjectCounter = document.getElementById('contactsSubjectCounter');
+  if (subjectCounter) subjectCounter.textContent = Math.max(0, subjectEl.maxLength - subjectEl.value.length) + '/' + subjectEl.maxLength;
   const value = document.getElementById('contactsSubjectInput').value.trim();
   document.getElementById('contactsSubjectIndicator').setAttribute('data-state', value ? 'filled' : 'empty');
 }
+// Keeps the keyboard while a press that STARTED on a field of the contact form is still going on (or has just ended): the keyboard
+// opening moves the dialog, the finger is then over empty space, and the browser took that for a tap outside the field and closed the
+// keyboard. Only a press that starts OUTSIDE the fields (a tap beside them) closes the keyboard now.
+(function () {
+  var ids = { contactsSubjectInput: 1, contactsEmailInput: 1, contactsMessageInput: 1 };
+  var down = null;       // { el, end } : the field a press started on, end = when the finger came up (0 = still down)
+  function onDown(e) {
+    var t = e.target;
+    down = (t && t.id && ids[t.id] === 1) ? { el: t, end: 0 } : null;
+  }
+  function onUp() { if (down && !down.end) down.end = Date.now(); }
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('touchstart', onDown, { capture: true, passive: true });
+  document.addEventListener('pointerup', onUp, true);
+  document.addEventListener('pointercancel', onUp, true);
+  document.addEventListener('touchend', onUp, true);
+  document.addEventListener('touchcancel', onUp, true);
+  document.addEventListener('focusout', function (e) {
+    var el = e.target;
+    if (!down || down.el !== el || e.relatedTarget) return;                    // focus moved to another control on purpose
+    if (down.end && Date.now() - down.end > 700) return;                        // an old press
+    var modal = document.getElementById('contactsModal');
+    if (!modal || !modal.classList.contains('open')) return;
+    requestAnimationFrame(function () {
+      if (!down || down.el !== el || document.activeElement === el) return;     // a newer press elsewhere, or focus is back already
+      if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== 'HTML') return;
+      try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    });
+  }, true);
+})();
+// Follows the visual viewport while the contact form is open: with the keyboard up the backdrop covers exactly the visible part of the
+// screen (so the dialog does not pan up and down with the keyboard, which also comes and goes by itself on a long press). /?kbfollow=0 switches it off.
+(function () {
+  var vv = window.visualViewport, ov = document.getElementById('contactsModal');
+  if (!vv || !ov || /[?&]kbfollow=0/.test(location.search)) return;
+  var box = ov.querySelector('.modalBox'), on = false, frame = 0;
+  function reset() {
+    if (!on) return;
+    on = false; ov.classList.remove('kbOn');
+    ov.style.top = ''; ov.style.height = ''; ov.style.removeProperty('--kbH');
+  }
+  function keep() {
+    var a = document.activeElement;
+    if (!a || !box.contains(a) || !a.getBoundingClientRect) return;
+    var r = a.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.bottom > b.bottom - 6) box.scrollTop += r.bottom - b.bottom + 6;
+    else if (r.top < b.top + 6) box.scrollTop -= b.top + 6 - r.top;
+  }
+  // A press that is going on inside the dialog (a long press to paste): while it lasts the layout is NOT given back when the system hides the
+  // keyboard (it does that on a long press), otherwise the content moves under the finger and the hold lands on the field above/below.
+  var pressing = false;
+  function pressStart(e) { pressing = !!(e.target && e.target.closest && e.target.closest('#contactsModal')); }
+  function pressEnd() { if (pressing) { pressing = false; setTimeout(sched, 300); } }
+  document.addEventListener('pointerdown', pressStart, true);
+  document.addEventListener('touchstart', pressStart, { capture: true, passive: true });
+  document.addEventListener('pointerup', pressEnd, true);
+  document.addEventListener('pointercancel', pressEnd, true);
+  document.addEventListener('touchend', pressEnd, true);
+  document.addEventListener('touchcancel', pressEnd, true);
+  function apply() {
+    frame = 0;
+    if (!ov.classList.contains('open')) { pressing = false; reset(); return; }
+    if (vv.height > window.innerHeight - 100) { if (!pressing) reset(); return; }
+    var first = !on;
+    on = true; ov.classList.add('kbOn');
+    ov.style.top = vv.offsetTop + 'px'; ov.style.height = vv.height + 'px'; ov.style.setProperty('--kbH', vv.height + 'px');
+    if (first) { keep(); setTimeout(keep, 120); }
+  }
+  function sched() { if (!frame) frame = requestAnimationFrame(apply); }
+  vv.addEventListener('resize', sched);
+  vv.addEventListener('scroll', sched);
+  if (typeof MutationObserver === 'function') new MutationObserver(sched).observe(ov, { attributes: true, attributeFilter: ['class'] });
+})();
 document.getElementById('contactsSubjectInput').addEventListener('input', () => {
   contactsUpdateSubjectIndicator();
   contactsUpdateActionButtonsState();
@@ -18305,8 +18443,25 @@ document.addEventListener('click', (e) => {
 // Simple, deliberately permissive email check (something@something.tld) —
 // this is a client-side hint for the visitor, not a security boundary; the
 // server will do its own real validation when the send endpoint exists.
+// Strict reply-to address (the server applies the very same rules, see isValidEmail in contact-mail.js): ASCII only, one '@', local part
+// up to 64 of letters digits . _ + - (no leading/trailing/double dot, no leading '-'), domain of 2+ labels, TLD letters (or xn--), total up to 254.
+function isValidEmail(s) {
+  if (typeof s !== 'string' || s.length < 6 || s.length > 254) return false;
+  var at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  var local = s.slice(0, at), domain = s.slice(at + 1), i, l;
+  if (local.length > 64 || !/^[A-Za-z0-9._+\-]+$/.test(local)) return false;
+  if (local.charAt(0) === '.' || local.charAt(0) === '-' || local.charAt(local.length - 1) === '.' || local.indexOf('..') >= 0) return false;
+  var labels = domain.split('.');
+  if (labels.length < 2) return false;
+  for (i = 0; i < labels.length; i++) {
+    l = labels[i];
+    if (l.length < 1 || l.length > 63 || !/^[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?$/.test(l)) return false;
+  }
+  return /^(?:[A-Za-z]{2,24}|xn--[A-Za-z0-9\-]{1,59})$/.test(labels[labels.length - 1]);
+}
 function isPlausibleEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value || '').trim());
+  return isValidEmail(String(value || '').trim());
 }
 // No inline error text for an invalid/incomplete address — per explicit
 // request: flagging "that's not an email" while the visitor is still
@@ -18715,22 +18870,30 @@ function onContactsCancel(e) {
   e.stopPropagation();
   closeContactsForm();
 }
-function contactsSanitizeTextField(value, max) {
-  return String(value || '')
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, ' ')
-    .replace(/[`$<>\\]/g, ' ')
-    .replace(/[\u201C\u201D\u00AB\u00BB"]/g, ' ')
-    .replace(/\r\n/g, '\n')
-    .replace(/\r/g, '\n')
-    .trim()
-    .slice(0, max);
+// Strict text protocol of the Subject and Message fields (the server accepts nothing else, see contact-mail.js):
+// the text is normalised, every character of the set S is written as a decimal code &#NN; ('&' itself as &#38;), and the
+// whole is wrapped in one pair of ASCII quotes. Subject up to 250, message up to 5000 characters (UTF-16 units, like maxlength).
+var CONTACTS_SUBJECT_MAX = 250;
+var CONTACTS_MESSAGE_MAX = 5000;
+var CONTACTS_RE_S = new RegExp(/[\u0000-\u001F\u007F-\u009F&"'`$<>\\\u00AB\u00AD\u00B4\u00BB\u02B9\u02BA\u02BC\u02C8\u02CA\u02CB\u02EE\u061C\u180E\u200B-\u200F\u2018-\u201F\u2028\u2029\u202A-\u202E\u2032-\u2034\u2039\u203A\u2060-\u206F\uFEFF\uFF02\uFF07\uFFF9-\uFFFB]|\uDB40[\uDC00-\uDC7F]/.source, 'g');
+function contactsNormalizeField(value, isMessage) {
+  var s = String(value == null ? '' : value);
+  s = s.replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, function (m, pair) { return pair ? m : '\uFFFD'; });
+  if (isMessage) {
+    s = s.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u2028\u2029]/g, ' ');
+  } else {
+    s = s.replace(/[\x00-\x1F\x7F-\x9F\u2028\u2029]+/g, ' ');
+  }
+  return s.replace(/^\s+|\s+$/g, '');
 }
-function contactsWrapMessage(raw) {
-  const inner = contactsSanitizeTextField(raw, 5000);
-  return '"' + inner + '"';
+function contactsEncodeField(text) {
+  return '"' + text.replace(CONTACTS_RE_S, function (m) {
+    var cp = m.length === 2 ? 0x10000 + ((m.charCodeAt(0) - 0xD800) * 1024) + (m.charCodeAt(1) - 0xDC00) : m.charCodeAt(0);
+    return '&#' + cp + ';';
+  }) + '"';
 }
 function contactsSanitizeEmail(value) {
-  return String(value || '').replace(/[^\w.@+\-%]/g, '').slice(0, 254);
+  return String(value || '').replace(/^\s+|\s+$/g, '');   // only the ends are trimmed: an address with a wrong character is invalid, it is never silently repaired
 }
 function contactsSanitizeCaptcha(value) {
   return String(value || '').toUpperCase().replace(/[^2-9A-Z]/g, '').slice(0, 8);
@@ -18766,6 +18929,17 @@ function onContactsSubmit(e) {
     subjectEl.focus();
     return;
   }
+  // length limits (the server checks the same numbers) and the strict text form of both fields
+  const subjectNorm = contactsNormalizeField(subjectEl.value, false);
+  const messageNorm = contactsNormalizeField(messageEl.value, true);
+  if (!subjectNorm || subjectNorm.length > CONTACTS_SUBJECT_MAX) {
+    subjectEl.focus();
+    return;
+  }
+  if (!messageNorm || messageNorm.length > CONTACTS_MESSAGE_MAX) {
+    messageEl.focus();
+    return;
+  }
   if (!contactsCaptchaId) {
     // The captcha never loaded (server down / timeout): nothing can be sent. This used to return
     // silently, so Send looked dead. Tell the user (same sad popup as a failed send) and retry the captcha.
@@ -18795,9 +18969,9 @@ function onContactsSubmit(e) {
   }
   const payload = {
     to: contactsToValue,
-    subject: contactsSanitizeTextField(subjectEl.value, 120),
+    subject: contactsEncodeField(subjectNorm),
     email: emailEl.value,
-    message: contactsWrapMessage(messageEl.value),
+    message: contactsEncodeField(messageNorm),
     website: document.getElementById('contactsHoneypot').value,
     captchaId: String(contactsCaptchaId).replace(/[^a-fA-F0-9]/g, ''),
     captcha: captchaEl.value,
@@ -19984,6 +20158,7 @@ function formatDisconnectTimeOnly(sinceTs) {
 /** Tile state from a ticker reply (the server answered: either prices or an error for this pair). */
 function priceStateFromData(item, data) {
   let state;
+  if (data && typeof data.as === 'string' && data.as) rnTile(item, data.as);
   const payloadOk = data && data.ok !== false && !data.error;
   if (!payloadOk) {
     // The server RESPONDED (unlike the catch below — there the server
@@ -21418,6 +21593,61 @@ async function fetchSymbolsFor(exchange) {
 //    typed characters (retrograde, from
 //    the end): base === left part exactly AND quote starts with the right
 //    part — so "btcus" finds BTC/USDT but not BTCBM/USDT.
+// Renamed coins (TON -> GRAM, ...): rules come from /renames.json (the same data/renames.json the server's series reader uses), a copy is kept in
+// localStorage ('renames'). Typing an old ticker or old name (3+ letters) finds the pair under the new name.
+var RENAMED_COINS = {};                        // NEW TICKER -> [OLD TICKER, OLD NAME, ...] (upper case)
+function rnApply(list) {
+  var m = {};
+  if (Array.isArray(list)) list.forEach(function (r) {
+    if (!r || typeof r.from !== 'string' || typeof r.to !== 'string') return;
+    var to = r.to.toUpperCase(); var a = m[to] || (m[to] = []);
+    a.push(r.from.toUpperCase()); if (typeof r.fromName === 'string' && r.fromName) a.push(r.fromName.toUpperCase());
+  });
+  RENAMED_COINS = m;
+}
+try { rnApply(JSON.parse(localStorage.getItem('renames') || '[]')); } catch (e) { /* no storage / bad copy: rules arrive with the next fetch */ }
+function rnFetch() {
+  try {
+    fetch('https://www.exchengine.com/renames.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!Array.isArray(j)) return;
+      try { localStorage.setItem('renames', JSON.stringify(j.slice(0, 200))); } catch (e) { /* storage full */ }
+      rnApply(j);
+    }).catch(function () { /* offline: the stored copy stays */ });
+  } catch (e) { /* no fetch: the stored copy stays */ }
+}
+function oldNameOf(base, q, exact) {
+  var olds = RENAMED_COINS[base];
+  if (!olds) return false;
+  for (var i = 0; i < olds.length; i++) { if (exact ? olds[i] === q : (q.length >= 3 && olds[i].indexOf(q) === 0)) return true; }
+  return false;
+}
+// Everything stored under a key ending in ":exchange:BASE:QUOTE" (chart markup and indicators, period, order-book probes ...) moves to the new pair name.
+// If the new key already exists it wins and the old one stays untouched.
+function rnMoveKeys(ex, ob, oq, nb, nq) {
+  try {
+    var suf = ':' + ex + ':' + ob + ':' + oq; var nsuf = ':' + ex + ':' + nb + ':' + nq; var ks = []; var i;
+    for (i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.length > suf.length && k.slice(-suf.length) === suf) ks.push(k); }
+    for (i = 0; i < ks.length; i++) {
+      var nk = ks[i].slice(0, ks[i].length - suf.length) + nsuf;
+      if (localStorage.getItem(nk) === null) { localStorage.setItem(nk, localStorage.getItem(ks[i])); localStorage.removeItem(ks[i]); }
+    }
+  } catch (e) { /* storage unavailable */ }
+}
+// The server answered a tile's request with the pair under its new name ("as": "GRAM/USDT"): the tile is rewritten once, its markup keys follow.
+var rnRenderT = 0;
+function rnTile(item, as) {
+  const m = /^([A-Za-z0-9]{1,20})\/([A-Za-z0-9]{1,20})$/.exec(String(as || ''));
+  if (!m) return;
+  const nb = m[1].toUpperCase(); const nq = m[2].toUpperCase();
+  const w = watchlist.find((x) => x.id === item.id) || item;
+  const ob = String(w.base).toUpperCase(); const oq = String(w.quote).toUpperCase();
+  if (nb === ob && nq === oq) return;
+  rnMoveKeys(w.exchange, ob, oq, nb, nq);
+  w.base = nb; w.quote = nq;
+  if (item !== w) { item.base = nb; item.quote = nq; }
+  saveWatchlist(watchlist);
+  clearTimeout(rnRenderT); rnRenderT = setTimeout(function () { try { render(); } catch (e) { /* the next cycle redraws */ } }, 50);
+}
 function matchesQuery(pair, query) {
   const q = query.toUpperCase().trim();
   if (!q) return false;
@@ -21426,12 +21656,12 @@ function matchesQuery(pair, query) {
 
   if (q.includes('/')) {
     const [qBase, qQuote] = q.split('/');
-    if (qBase && base !== qBase) return false;
+    if (qBase && base !== qBase && !oldNameOf(base, qBase, true)) return false;
     if (qQuote && !quote.startsWith(qQuote)) return false;
     return true;
   }
 
-  if (base.startsWith(q)) return true;
+  if (base.startsWith(q) || oldNameOf(base, q)) return true;
 
   for (let i = q.length - 1; i >= 1; i--) {
     if (base === q.slice(0, i) && quote.startsWith(q.slice(i))) return true;
@@ -25532,9 +25762,9 @@ function positionSchemaColumn(tile) {
 // than the screen. Speed ~ 28 px/s; paused on hover/touch; no animation with prefers-reduced-motion (the row scrolls by hand instead).
 // Marquee under the footer title: one row of links to chart pages, coin hubs and the price index (server-rendered pages, see chart-server pages.js).
 // English pages have no prefix, other languages live under /<code>/ ; labels are the pages' own h1 texts, per UI language.
-const MQ_COINS = ["btc","eth","sol","xrp","bnb","doge","ada","trx","link","avax","ton","dot","ltc","shib","bch","xlm","atom","uni","near","apt","arb","op","fil","etc","icp","hbar","sui","pepe","aave"];
-const MQ_HUBS = ["bitcoin","ethereum","solana","xrp","bnb","dogecoin","cardano","tron","chainlink","avalanche","toncoin","polkadot","litecoin","shiba-inu","bitcoin-cash","stellar","cosmos","uniswap","near-protocol","aptos","arbitrum","optimism","filecoin","ethereum-classic","internet-computer","hedera","sui","pepe","aave"];
-const MQ_I18N = {"en":{"i":"Prices of all coins","h":"{name} ({sym}) price today","b":"{name} order book","t":"{name} recent trades","d":"{name} market depth","bi":"Order books of all coins","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ru":{"i":"Курсы всех монет","h":"Курс {nameG} ({sym}) сегодня","b":"Стакан {nameG}","t":"Лента сделок {nameG}","d":"Глубина рынка {nameG}","bi":"Стаканы всех монет","n":["Биткоин","Эфириум","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"],"g":["биткоина","эфириума","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"zh":{"i":"所有币种价格","h":"{name}（{sym}）今日价格","b":"{name} 订单簿","t":"{name} 最新成交","d":"{name} 市场深度","bi":"所有币种订单簿","n":["比特币","以太坊","索拉纳","瑞波币","Binance Coin","狗狗币","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"es":{"i":"Precios de todas las monedas","h":"Precio de {name} ({sym}) hoy","b":"Libro de órdenes de {name}","t":"Últimas operaciones de {name}","d":"Profundidad de mercado de {name}","bi":"Libros de órdenes de todas las monedas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"fr":{"i":"Cours de toutes les monnaies","h":"Cours du {name} ({sym}) aujourd’hui","b":"Carnet d'ordres {name}","t":"Dernières transactions {name}","d":"Profondeur de marché {name}","bi":"Carnets d'ordres de toutes les cryptos","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"de":{"i":"Kurse aller Coins","h":"{name} ({sym}) Kurs aktuell","b":"{name} Orderbuch","t":"{name} letzte Trades","d":"{name} Markttiefe","bi":"Orderbücher aller Coins","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"el":{"i":"Τιμές όλων των νομισμάτων","h":"Τιμή {name} ({sym}) σήμερα","b":"Βιβλίο εντολών {name}","t":"Τελευταίες συναλλαγές {name}","d":"Βάθος αγοράς {name}","bi":"Βιβλία εντολών όλων των νομισμάτων","n":["Μπιτκόιν","Ethereum","Solana","Ripple","Binance Coin","Ντογκοκόιν","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"id":{"i":"Harga semua koin","h":"Harga {name} ({sym}) hari ini","b":"Order book {name}","t":"Transaksi terbaru {name}","d":"Kedalaman pasar {name}","bi":"Order book semua koin","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"it":{"i":"Prezzi di tutte le monete","h":"Prezzo {name} ({sym}) oggi","b":"Order book {name}","t":"Ultime operazioni {name}","d":"Profondità di mercato {name}","bi":"Order book di tutte le monete","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ja":{"i":"全銘柄の価格","h":"{name}（{sym}）の今日の価格","b":"{name} の板情報","t":"{name} の約定履歴","d":"{name} の板の厚み","bi":"全コインの板情報","n":["ビットコイン","イーサリアム","ソラナ","Ripple","Binance Coin","ドージコイン","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ko":{"i":"전체 코인 시세","h":"{name}({sym}) 오늘 시세","b":"{name} 호가창","t":"{name} 체결 내역","d":"{name} 시장 깊이","bi":"모든 코인 호가창","n":["비트코인","이더리움","솔라나","Ripple","Binance Coin","도지코인","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"mn":{"i":"Бүх зоосны ханш","h":"{name} ({sym}) өнөөдрийн ханш","b":"{name} захиалгын ном","t":"{name} сүүлийн гүйлгээ","d":"{name} зах зээлийн гүн","bi":"Бүх зоосны захиалгын ном","n":["Биткойн","Этериум","Солана","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"pt":{"i":"Preços de todas as moedas","h":"Preço do {name} ({sym}) hoje","b":"Livro de ofertas de {name}","t":"Últimas negociações de {name}","d":"Profundidade de mercado de {name}","bi":"Livros de ofertas de todas as moedas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"tr":{"i":"Tüm coinlerin fiyatları","h":"{name} ({sym}) fiyatı bugün","b":"{name} emir defteri","t":"{name} son işlemler","d":"{name} piyasa derinliği","bi":"Tüm coinlerin emir defterleri","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"uk":{"i":"Курси всіх монет","h":"Курс {nameG} ({sym}) сьогодні","b":"Стакан {nameG}","t":"Стрічка угод {nameG}","d":"Глибина ринку {nameG}","bi":"Стакани всіх монет","n":["Біткоїн","Ефіріум","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"],"g":["біткоїна","ефіріуму","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"vi":{"i":"Giá của tất cả đồng coin","h":"Giá {name} ({sym}) hôm nay","b":"Sổ lệnh {name}","t":"Giao dịch gần nhất {name}","d":"Độ sâu thị trường {name}","bi":"Sổ lệnh của mọi đồng coin","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"fi":{"i":"Kaikkien kolikoiden hinnat","h":"{name} ({sym}) hinta tänään","b":"{name}-tilauskirja","t":"{name} viimeisimmät kaupat","d":"{name} markkinasyvyys","bi":"Kaikkien kolikoiden tilauskirjat","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"lv":{"i":"Visu monētu cenas","h":"{name} ({sym}) cena šodien","b":"{name} pasūtījumu grāmata","t":"{name} pēdējie darījumi","d":"{name} tirgus dziļums","bi":"Visu monētu pasūtījumu grāmatas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"pl":{"i":"Ceny wszystkich monet","h":"Cena {name} ({sym}) dziś","b":"Arkusz zleceń {name}","t":"Ostatnie transakcje {name}","d":"Głębokość rynku {name}","bi":"Arkusze zleceń wszystkich monet","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"sw":{"i":"Bei za sarafu zote","h":"Bei ya {name} ({sym}) leo","b":"Kitabu cha oda cha {name}","t":"Biashara za hivi karibuni za {name}","d":"Kina cha soko cha {name}","bi":"Vitabu vya oda vya sarafu zote","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"th":{"i":"ราคาเหรียญทั้งหมด","h":"ราคา {name} ({sym}) วันนี้","b":"สมุดคำสั่ง {name}","t":"รายการซื้อขายล่าสุด {name}","d":"ความลึกตลาด {name}","bi":"สมุดคำสั่งของทุกเหรียญ","n":["บิตคอยน์","อีเธอเรียม","โซลานา","Ripple","Binance Coin","ดอจคอยน์","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ha":{"i":"Farashin dukkan tsabar kuɗi","h":"Farashin {name} ({sym}) yau","b":"Littafin oda na {name}","t":"Cinikai na baya-bayan nan na {name}","d":"Zurfin kasuwa na {name}","bi":"Littattafan oda na dukkan kuɗaɗe","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Toncoin","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]}};
+const MQ_COINS = ["btc","eth","sol","xrp","bnb","doge","ada","trx","link","avax","gram","dot","ltc","shib","bch","xlm","atom","uni","near","apt","arb","op","fil","etc","icp","hbar","sui","pepe","aave"];
+const MQ_HUBS = ["bitcoin","ethereum","solana","xrp","bnb","dogecoin","cardano","tron","chainlink","avalanche","gram","polkadot","litecoin","shiba-inu","bitcoin-cash","stellar","cosmos","uniswap","near-protocol","aptos","arbitrum","optimism","filecoin","ethereum-classic","internet-computer","hedera","sui","pepe","aave"];
+const MQ_I18N = {"en":{"i":"Prices of all coins","h":"{name} ({sym}) price today","b":"{name} order book","t":"{name} recent trades","d":"{name} market depth","bi":"Order books of all coins","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ru":{"i":"Курсы всех монет","h":"Курс {nameG} ({sym}) сегодня","b":"Стакан {nameG}","t":"Лента сделок {nameG}","d":"Глубина рынка {nameG}","bi":"Стаканы всех монет","n":["Биткоин","Эфириум","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"],"g":["биткоина","эфириума","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"zh":{"i":"所有币种价格","h":"{name}（{sym}）今日价格","b":"{name} 订单簿","t":"{name} 最新成交","d":"{name} 市场深度","bi":"所有币种订单簿","n":["比特币","以太坊","索拉纳","瑞波币","Binance Coin","狗狗币","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"es":{"i":"Precios de todas las monedas","h":"Precio de {name} ({sym}) hoy","b":"Libro de órdenes de {name}","t":"Últimas operaciones de {name}","d":"Profundidad de mercado de {name}","bi":"Libros de órdenes de todas las monedas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"fr":{"i":"Cours de toutes les monnaies","h":"Cours du {name} ({sym}) aujourd’hui","b":"Carnet d'ordres {name}","t":"Dernières transactions {name}","d":"Profondeur de marché {name}","bi":"Carnets d'ordres de toutes les cryptos","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"de":{"i":"Kurse aller Coins","h":"{name} ({sym}) Kurs aktuell","b":"{name} Orderbuch","t":"{name} letzte Trades","d":"{name} Markttiefe","bi":"Orderbücher aller Coins","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"el":{"i":"Τιμές όλων των νομισμάτων","h":"Τιμή {name} ({sym}) σήμερα","b":"Βιβλίο εντολών {name}","t":"Τελευταίες συναλλαγές {name}","d":"Βάθος αγοράς {name}","bi":"Βιβλία εντολών όλων των νομισμάτων","n":["Μπιτκόιν","Ethereum","Solana","Ripple","Binance Coin","Ντογκοκόιν","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"id":{"i":"Harga semua koin","h":"Harga {name} ({sym}) hari ini","b":"Order book {name}","t":"Transaksi terbaru {name}","d":"Kedalaman pasar {name}","bi":"Order book semua koin","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"it":{"i":"Prezzi di tutte le monete","h":"Prezzo {name} ({sym}) oggi","b":"Order book {name}","t":"Ultime operazioni {name}","d":"Profondità di mercato {name}","bi":"Order book di tutte le monete","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ja":{"i":"全銘柄の価格","h":"{name}（{sym}）の今日の価格","b":"{name} の板情報","t":"{name} の約定履歴","d":"{name} の板の厚み","bi":"全コインの板情報","n":["ビットコイン","イーサリアム","ソラナ","Ripple","Binance Coin","ドージコイン","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ko":{"i":"전체 코인 시세","h":"{name}({sym}) 오늘 시세","b":"{name} 호가창","t":"{name} 체결 내역","d":"{name} 시장 깊이","bi":"모든 코인 호가창","n":["비트코인","이더리움","솔라나","Ripple","Binance Coin","도지코인","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"mn":{"i":"Бүх зоосны ханш","h":"{name} ({sym}) өнөөдрийн ханш","b":"{name} захиалгын ном","t":"{name} сүүлийн гүйлгээ","d":"{name} зах зээлийн гүн","bi":"Бүх зоосны захиалгын ном","n":["Биткойн","Этериум","Солана","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"pt":{"i":"Preços de todas as moedas","h":"Preço do {name} ({sym}) hoje","b":"Livro de ofertas de {name}","t":"Últimas negociações de {name}","d":"Profundidade de mercado de {name}","bi":"Livros de ofertas de todas as moedas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"tr":{"i":"Tüm coinlerin fiyatları","h":"{name} ({sym}) fiyatı bugün","b":"{name} emir defteri","t":"{name} son işlemler","d":"{name} piyasa derinliği","bi":"Tüm coinlerin emir defterleri","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"uk":{"i":"Курси всіх монет","h":"Курс {nameG} ({sym}) сьогодні","b":"Стакан {nameG}","t":"Стрічка угод {nameG}","d":"Глибина ринку {nameG}","bi":"Стакани всіх монет","n":["Біткоїн","Ефіріум","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"],"g":["біткоїна","ефіріуму","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"vi":{"i":"Giá của tất cả đồng coin","h":"Giá {name} ({sym}) hôm nay","b":"Sổ lệnh {name}","t":"Giao dịch gần nhất {name}","d":"Độ sâu thị trường {name}","bi":"Sổ lệnh của mọi đồng coin","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"fi":{"i":"Kaikkien kolikoiden hinnat","h":"{name} ({sym}) hinta tänään","b":"{name}-tilauskirja","t":"{name} viimeisimmät kaupat","d":"{name} markkinasyvyys","bi":"Kaikkien kolikoiden tilauskirjat","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"lv":{"i":"Visu monētu cenas","h":"{name} ({sym}) cena šodien","b":"{name} pasūtījumu grāmata","t":"{name} pēdējie darījumi","d":"{name} tirgus dziļums","bi":"Visu monētu pasūtījumu grāmatas","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"pl":{"i":"Ceny wszystkich monet","h":"Cena {name} ({sym}) dziś","b":"Arkusz zleceń {name}","t":"Ostatnie transakcje {name}","d":"Głębokość rynku {name}","bi":"Arkusze zleceń wszystkich monet","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"sw":{"i":"Bei za sarafu zote","h":"Bei ya {name} ({sym}) leo","b":"Kitabu cha oda cha {name}","t":"Biashara za hivi karibuni za {name}","d":"Kina cha soko cha {name}","bi":"Vitabu vya oda vya sarafu zote","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"th":{"i":"ราคาเหรียญทั้งหมด","h":"ราคา {name} ({sym}) วันนี้","b":"สมุดคำสั่ง {name}","t":"รายการซื้อขายล่าสุด {name}","d":"ความลึกตลาด {name}","bi":"สมุดคำสั่งของทุกเหรียญ","n":["บิตคอยน์","อีเธอเรียม","โซลานา","Ripple","Binance Coin","ดอจคอยน์","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]},"ha":{"i":"Farashin dukkan tsabar kuɗi","h":"Farashin {name} ({sym}) yau","b":"Littafin oda na {name}","t":"Cinikai na baya-bayan nan na {name}","d":"Zurfin kasuwa na {name}","bi":"Littattafan oda na dukkan kuɗaɗe","n":["Bitcoin","Ethereum","Solana","Ripple","Binance Coin","Dogecoin","Cardano","TRON","Chainlink","Avalanche","Gram","Polkadot","Litecoin","Shiba Inu","Bitcoin Cash","Stellar","Cosmos","Uniswap","NEAR Protocol","Aptos","Arbitrum","Optimism","Filecoin","Ethereum Classic","Internet Computer","Hedera","Sui","Pepe","Aave"]}};
 function legalMarqueeRows() {
   const L = MQ_I18N[currentLang] ? currentLang : 'en';
   const m = MQ_I18N[L];
@@ -25670,7 +25900,7 @@ function renderInfoPanels() {
         ${legalMarqueeHtml}
         <div class="docFooter docFooterLinks">${legalLinksHtml}</div>
         <div class="infoPanelLegalCopy"><img class="legalCopyLogo" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins" onerror="this.onerror=null;this.src=LEGAL_LOGO_DATA_URI">ExchEngine © 2005–<span id="infoPanelLegalCopyYear"></span>. Released under the MIT License.</div>
-        <div class="infoPanelBld">2026-12-04 12:31</div>
+        <div class="infoPanelBld">2026-12-14 20:29</div>
       </div>
     </div>
   `;
