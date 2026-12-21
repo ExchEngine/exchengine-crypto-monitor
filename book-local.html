@@ -3,19 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<script>
+/* Fresh-page tap guard: taps/clicks in the first 500 ms after the page is first shown are dropped (a repeated tap on the previous page's button must not hit this one). */
+(function () {
+  var W = 500, bu = 1e15, gT = false, gM = false, lt = 0, de = document;
+  function now() { return new Date().getTime(); }
+  function arm() { bu = now() + W; }
+  function sw(e) {
+    var t = e.type, n = now(), b = n < bu, kill = false;
+    if (t === 'touchstart') { gT = b; if (b) { lt = n; kill = true; } }
+    else if (t === 'touchend' || t === 'touchcancel') { if (b || gT) { lt = n; kill = true; } }
+    else if (t === 'mousedown' || t === 'pointerdown') { gM = b || (gT && n - lt < 800); kill = gM; }
+    else { kill = b || gM || (gT && n - lt < 800); if (t === 'click') gM = false; }
+    if (kill) { e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); if (t === 'click' || t === 'mousedown') e.preventDefault(); }
+  }
+  var ev = ['touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup'];
+  for (var i = 0; i < ev.length; i++) de.addEventListener(ev[i], sw, true);
+  de.addEventListener('DOMContentLoaded', function () {
+    if (window.requestAnimationFrame) window.requestAnimationFrame(arm); else arm();
+    setTimeout(function () { if (bu > 1e14 && !de.hidden) arm(); }, 1500);
+  });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) arm(); });
+})();
+</script>
 <meta name="theme-color" content="#000000">
 <!--SEO-HEAD:BEGIN (the block between these markers is rewritten by book-server for pair pages; here it is the generic page)-->
 <title>Order Book, Depth and Trades Online | ExchEngine</title>
-<meta name="description" content="Free live order book, market depth and recent trades for crypto pairs on Binance and other exchanges. No sign-up.">
+<meta name="description" content="Free live order book, market depth and recent trades for crypto pairs on 12+ exchanges. No mandatory sign-up.">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ExchEngine">
 <meta property="og:title" content="Order Book, Depth and Trades Online | ExchEngine">
-<meta property="og:description" content="Free live order book, market depth and recent trades for crypto pairs on Binance and other exchanges. No sign-up.">
+<meta property="og:description" content="Free live order book, market depth and recent trades for crypto pairs on 12+ exchanges. No mandatory sign-up.">
 <meta property="og:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Order Book, Depth and Trades Online | ExchEngine">
-<meta name="twitter:description" content="Free live order book, market depth and recent trades for crypto pairs on Binance and other exchanges. No sign-up.">
+<meta name="twitter:description" content="Free live order book, market depth and recent trades for crypto pairs on 12+ exchanges. No mandatory sign-up.">
 <meta name="twitter:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta property="og:image:alt" content="ExchEngine logo: a gear with the letter e — live crypto exchange prices and rates, running like clockwork">
 <meta name="twitter:image:alt" content="ExchEngine logo: a gear with the letter e — live crypto exchange prices and rates, running like clockwork">
@@ -162,9 +185,9 @@
   #back, #chartBtn, #btnRefresh, #multi { width: 2.4rem; display: flex; align-items: center; justify-content: center; }
   #px { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; line-height: 1.15; }
   #lastPx { font-size: 0.95rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  #perVol { font-size: 0.75rem; color: #9ed4ff; white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 1em; }
+  #perVol { font-size: 0.75rem; color: var(--pmVol, #9ed4ff); white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 1em; }
   #r2 { display: flex; align-items: flex-end; gap: var(--controlGap); flex-shrink: 0; }
-  #tfBtn.sb.tfb { height: 2rem; width: 2.4rem; padding: 0; flex-shrink: 0; font-size: 0.9rem; }
+  #tfBtn.sb.tfb { height: 2rem; width: 2.4rem; padding: 0; flex-shrink: 0; font-size: 0.9rem; color: var(--pmVol, #9ed4ff); }   /* цвет объёма (сквозной pmVol, как у #perVol): кнопка периода относится к нему */
   .sb { height: 1.6rem; padding: 0 0.5rem; background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.8rem; white-space: nowrap; }
   .sb.open { border-color: #4a9d6e; color: #7fd9a5; }
   .sb.pnb { width: 2rem; padding: 0; display: inline-flex; align-items: center; justify-content: center; }   /* булавка рядом с Probe: Modification lock */
@@ -207,7 +230,7 @@
   .phd .pr { display: flex; align-items: center; gap: var(--controlGap); }
   .phd .pr i { font-style: normal; }
   #back svg, #chartBtn svg, #btnRefresh svg, #multi svg { stroke-width: 1; }
-  #chartBtn path, #btnRefresh path, #multi path, #multi rect { vector-effect: non-scaling-stroke; }   /* линия ровно 1 px при любом масштабе */
+  #back path, #chartBtn path, #btnRefresh path, #multi path, #multi rect { vector-effect: non-scaling-stroke; }   /* линия ровно 1 px при любом масштабе */
   #btnRefresh svg { margin-right: 2px; }
   #multi.on { border-color: #4a9d6e; color: #7fd9a5; }
   @media (hover: hover) and (pointer: fine) { #back:hover, #chartBtn:hover, #btnRefresh:hover, #multi:hover, .sb:hover, .tab:hover { border-color: #555; } }
@@ -270,11 +293,12 @@
   html.wp #stage { position: static; overflow: visible; }
   html.wp #grid.single { position: static; }
   .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+  #back.go { border-color: #4a9d6e; color: #7fd9a5; background: #1e2620; }
   #bld { position: fixed; left: 3px; bottom: 1px; z-index: 2; font-size: 7px; line-height: 1; color: #3a4048; pointer-events: none; }
 
   /* логотип и «Сервисы» — копии из index.html; показываются, когда в строке хедера хватает места (класс hdrWide ставит fitHdr) */
   #appLogo { display: none; height: 2rem; flex-shrink: 0; overflow: visible; user-select: none; -webkit-user-select: none; }
-  .hdrWide #appLogo { display: flex; align-items: flex-start; }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) { .hdrWide #appLogo { display: flex; align-items: flex-start; } }
   #appLogoImgWrap { position: relative; display: block; flex: 0 0 auto; width: 110.74px; height: 32px; margin-top: 2px; }
   #appLogoImg { display: block; width: 110.74px; height: 32px; border: 0; }
   #appLogoSvg { display: none; height: 32px; width: auto; margin-top: 2px; }
@@ -298,7 +322,7 @@
   }
   @media (prefers-reduced-motion: reduce) { .logoFlourishCover.isRewriting, .appLogoFlourish.isRewriting { animation: none; } }
   #svcBox { display: none; flex-shrink: 0; position: relative; }
-  .hdrWide #svcBox { display: block; }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) { .hdrWide #svcBox { display: block; } }
   #btnSvc { height: 2rem; width: 2.4rem; padding: 0; display: flex; align-items: center; justify-content: center; background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; cursor: pointer; flex-shrink: 0; }
   @media (hover: hover) and (pointer: fine) { #btnSvc:hover { border-color: #555; } }
   #svcList button { flex: 0 0 auto; width: 100%; min-width: 0; height: 2rem; padding: 0 0.7rem; background: #24242a; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; text-align: left; white-space: nowrap; }
@@ -309,13 +333,13 @@
   #svcDlg .svL svg { flex: 0 0 auto; }
   #svcDlg .svB { display: flex; justify-content: flex-end; margin-top: 0.8rem; }
   #svcDlg .svB button { width: calc(2 * 2.4rem + 0.4rem); height: 2rem; padding: 0; background: #24242a; border: 1px solid #4a9d6e; border-radius: 6px; color: #7fd9a5; font-size: 0.9rem; cursor: pointer; }
-  /* промежуток «ExchEngine → Сервисы» = как «Добавить → ExchEngine» в Индексе: зазор ряда 0.5rem (+1.2rem на широком экране); здесь зазор ряда --controlGap, остаток — margin-right */
-  #appLogo { margin-right: calc(0.5rem - var(--controlGap)); }
-  @media (orientation: landscape), (min-width: 768px) { #appLogo { margin-right: calc(1.7rem - var(--controlGap)); } }
+  /* порядок: название, Сервисы, ExchEngine, поле цены/объёма. Зазоры «Сервисы → ExchEngine» и «ExchEngine → левый край поля цены/объёма» = «Добавить → ExchEngine» в Индексе: зазор ряда 0.5rem (+1.2rem на широком экране); здесь зазор ряда --controlGap, остаток — margin слева и справа у логотипа */
+  #appLogo { margin-left: calc(0.5rem - var(--controlGap)); margin-right: calc(0.5rem - var(--controlGap)); }
+  @media (orientation: landscape), (min-width: 768px) { #appLogo { margin-left: calc(1.7rem - var(--controlGap)); margin-right: calc(1.7rem - var(--controlGap)); } }
   /* промежуток «Сервисы → Период» не меньше 2 кнопок + 3 зазоров; если цена/объём шире — блок цены растёт, а «Сервисы» и логотип уходят левее (нет места — fit() их прячет) */
-  .hdrWide #px { flex: 0 0 auto; min-width: calc(4.8rem + var(--controlGap)); }
-  .hdrWide #appLogo { margin-left: auto; }
-  .hdrWide #r1 { margin-left: 0; }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) { .hdrWide #px { flex: 0 0 auto; min-width: calc(4.8rem + var(--controlGap)); }
+  .hdrWide #svcBox { margin-left: auto; }
+  .hdrWide #r1 { margin-left: 0; } }
   #svcBox .menuList { left: auto; right: 0; }
   /* Unified thin ash-grey scrollbar (same as in Index): 6 px, desktop and touch.
      Zero specificity (*): any element with its own scrollbar rules keeps them. */
@@ -340,8 +364,9 @@
 <div id="app">
   <div id="bar">
     <div class="brow brow1">
-      <button id="back" type="button">&#9664;</button><button id="chartBtn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5L9 11.5L13 15L20.5 6.5"></path><path d="M3.5 20.5H20.5"></path></svg></button>
+      <button id="back" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5 12 3.5l9.5 8"/><path d="M5 10v10.5h14V10"/><path d="M10 20.5v-6h4v6"/></svg></button><button id="chartBtn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5L9 11.5L13 15L20.5 6.5"></path><path d="M3.5 20.5H20.5"></path></svg></button>
       <h1 id="title">BTC/USDT <small>Binance</small></h1>
+      <div id="svcBox"><button id="btnSvc" type="button" title="Services"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.2"></rect><rect x="13" y="4" width="7" height="7" rx="1.2"></rect><rect x="4" y="13" width="7" height="7" rx="1.2"></rect><rect x="13" y="13" width="7" height="7" rx="1.2"></rect></svg></button><div id="svcList" class="menuList"><button type="button" id="svcItem">More services soon</button></div></div>
       <span id="appLogo" role="img" aria-label="ExchEngine - the best crypto exchange rates monitor"><span id="appLogoImgWrap"><img id="appLogoImg" src="data:," width="332" height="96" alt="ExchEngine - the best crypto exchange rates monitor" onerror="this.onerror=null;document.documentElement.className+=' logoFallback'"><span class="logoFlourishZone"><span id="appLogoCover" class="logoFlourishCover"></span></span></span>
 <svg id="appLogoSvg" viewBox="-14 -14 616 178" preserveAspectRatio="xMinYMin meet" aria-hidden="true" fill="none" stroke="#4a9eff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
         <g transform="skewX(-10)">
@@ -395,7 +420,7 @@
           <path d="M 605,64 C 605,46 591,36 577,40 C 565,44 559,58 561,74 C 563,92 579,102 597,94"/>
         </g>
         <path id="appLogoFlourish" class="appLogoFlourish" d="M 12,127 C 55,112 260,112.38 385,119.5 L 385,124.5 C 260,119.62 55,126 12,141 Z" fill="#4a9eff" stroke="none" transform="skewX(-10)"/>
-      </svg></span><div id="svcBox"><button id="btnSvc" type="button" title="Services"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.2"></rect><rect x="13" y="4" width="7" height="7" rx="1.2"></rect><rect x="4" y="13" width="7" height="7" rx="1.2"></rect><rect x="13" y="13" width="7" height="7" rx="1.2"></rect></svg></button><div id="svcList" class="menuList"><button type="button" id="svcItem">More services soon</button></div></div>
+      </svg></span>
       <div id="r1">
         <div id="px"><span id="lastPx"></span><span id="perVol"></span></div>
         <button id="tfBtn" type="button" class="sb tfb" data-base="sb tfb"></button>
@@ -406,17 +431,28 @@
       <div id="r2"><button id="multi" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="miter" aria-hidden="true"><rect x="4.5" y="8.5" width="11" height="11"></rect><path d="M8.5 8.5V4.5h11v11h-4"></path></svg></button><button id="btnRefresh" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(-0.6 0.3)"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></g></svg></button></div>
     </div>
   </div>
-  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-12-14 20:29</div></div>
+  <div id="stage"><div id="grid" class="single"></div><div id="msg"></div><div id="stale"></div><div id="bld">2026-12-21 05:15</div></div>
 </div>
 
 <!--SEO-BODY:BEGIN (rewritten by book-server; visually hidden text for screen readers and crawlers)-->
 <section id="seoText" class="srOnly" lang="en" aria-label="Live order book, market depth and trades">
 <h2>Live order book, market depth and trades</h2>
-<p>ExchEngine Order Book shows the live order book, market depth and recent trades of a crypto pair on Binance and 11 other exchanges. Three linked views were built to reveal how price, volume and their distribution across the depth relate to each other, how far the price deviates, and how limit orders and walls press on it. Free, no sign-up, nothing to install.</p>
+<p>ExchEngine Order Book shows the live order book, market depth and recent trades of a crypto pair on 12+ exchanges, with more being added. Three linked views were built to reveal how price, volume and their distribution across the depth relate to each other, how far the price deviates, and how limit orders and walls press on it. Built on real, live order book data received directly from each exchange's API, not on estimates or assumptions. Free, no mandatory sign-up, no need to install.</p>
+<h3>Original tools by Senior Crocodilian</h3>
+<p>Original, author-built tools of the kind found in high-priced specialist software for professional traders only. Popular paid platforms offer them very rarely and only in part; free services do not offer them at all.</p>
 <h3>Orders</h3>
 <p>A price ladder grouped by an adjustable step inside a chosen Δ% window around the price, with cumulative volume bars. A scale of bid versus ask shares shows the buying or selling pressure at a glance, and the volume can be read in coins, in the quote currency or converted to dollars.</p>
+<ul>
+<li><h5>Δ% window.</h5> The ladder covers a chosen distance from the price: 5–50 % for crypto pairs, 0.5–20 % for stablecoin pairs, or max, the whole depth the exchange provides.</li>
+<li><h5>Adjustable buckets.</h5> The smallest step is the window divided by 500, so there are at most 500 buckets per side; larger steps follow in a 1–2–5 series. A narrow window gives fine detail, max keeps the entire book in view.</li>
+<li><h5>Scales.</h5> A price scale with the −Δ % and +Δ % marks and the current price, and a bid/ask share scale with percentages and totals.</li>
+</ul>
 <h3>Depth</h3>
 <p>Cumulative depth curves for both sides of the book, with drag, pinch zoom and inertia. The Δ% probe marks mirrored points on both sides of the price and compares the volume needed to move the price down and up by the same distance, so large walls and thin zones are easy to spot.</p>
+<ul>
+<li><h5>Probe.</h5> Set it by deviation in percent, by a bid or ask price, or by a bid or ask volume; the other values are calculated. Pin one parameter as a constant, or lock the whole probe.</li>
+<li><h5>Deriv.volume.</h5> A curve of the second derivative of cumulative volume, bid and ask separately. Its zero crossings mark the tops of liquidity walls and the gaps between them, with optional price labels and five smoothing levels (max, high, norm, low, none).</li>
+</ul>
 <h3>Trades</h3>
 <p>A live tape of recent trades coloured by side, for periods from 15 minutes to a day, to compare what actually traded with what is resting in the book.</p>
 <h3>Interface</h3>
@@ -1115,7 +1151,8 @@ function spanOf(r) { return r.length ? Math.abs(r[r.length - 1][0] - r[0][0]) : 
 // ---------------------------------------------------------------------------------------------------------------------
 var COL = { up: '#26a65b', down: '#ff4a33', txt: '#ddd', dim: '#8b929c', line: '#1c2026' };
 // Цвета роста/падения — сквозная настройка из меню шестерёнки на главной (Price marker): localStorage pmUp / pmDown; bid = цвет роста, ask = цвет падения.
-(function () { var u = lsGet('pmUp'); var d = lsGet('pmDown'); if (/^#[0-9a-fA-F]{6}$/.test(u || '')) COL.up = u; if (/^#[0-9a-fA-F]{6}$/.test(d || '')) COL.down = d; })();
+COL.vol = '#9ed4ff';                                                                                        // цвет объёма (суммарные объёмы в Orders/Trades, объём в шапке, кнопка периода) — сквозной pmVol
+(function () { var u = lsGet('pmUp'); var d = lsGet('pmDown'); var v = lsGet('pmVol'); if (/^#[0-9a-fA-F]{6}$/.test(u || '')) COL.up = u; if (/^#[0-9a-fA-F]{6}$/.test(d || '')) COL.down = d; if (/^#[0-9a-fA-F]{6}$/.test(v || '')) COL.vol = v; try { document.documentElement.style.setProperty('--pmVol', COL.vol); } catch (e) { /* остаётся CSS-запасной цвет */ } })();
 function rgbaOf(h, a) { return 'rgba(' + parseInt(h.substr(1, 2), 16) + ',' + parseInt(h.substr(3, 2), 16) + ',' + parseInt(h.substr(5, 2), 16) + ',' + a + ')'; }
 var panes = {};                                                                 // key → { el, cv, info }
 function dpr() { return Math.min(window.devicePixelRatio || 1, 3); }
@@ -1216,7 +1253,7 @@ function drawOrders(p) {
   c.lineCap = 'butt'; c.lineWidth = 4; c.strokeStyle = COL.up; c.beginPath(); c.moveTo(x0, by); c.lineTo(x0 + Math.max(0, split - 2), by); c.stroke();
   c.strokeStyle = COL.down; c.beginPath(); c.moveTo(x0 + Math.min(bw, split + 2), by); c.lineTo(x0 + bw, by); c.stroke();
   c.font = '12px ExchMono, Consolas, "Courier New", monospace';
-  var ty = by + 15.5; txt(c, fmtV(sb), padX, ty, 'left', '#19c3d8'); txt(c, fmtV(sa), w - padX, ty, 'right', '#19c3d8');   // суммарные объёмы: зазор от низа % объёмов до верха = зазор от низа % отклонения до верха цен краёв (≈6 px)
+  var ty = by + 15.5; txt(c, fmtV(sb), padX, ty, 'left', COL.vol); txt(c, fmtV(sa), w - padX, ty, 'right', COL.vol);   // суммарные объёмы: зазор от низа % объёмов до верха = зазор от низа % отклонения до верха цен краёв (≈6 px)
   txt(c, 'Bid', mid - 6, barH + OH_BA / 2, 'right', COL.dim); txt(c, 'Ask', mid + 6, barH + OH_BA / 2, 'left', COL.dim);
   var rows = Math.max(bids.length, asks.length); syncScroll(p, rows);
   var st = p.scr ? p.scr.scrollTop : 0; var top = barH + head;
@@ -1251,7 +1288,7 @@ function drawTrades(p) {
     c.strokeStyle = COL.down; c.beginPath(); c.moveTo(x0 + Math.min(bw, split + 2), by); c.lineTo(x0 + bw, by); c.stroke();
   } else { c.strokeStyle = '#2a2a30'; c.beginPath(); c.moveTo(x0, by); c.lineTo(x0 + bw, by); c.stroke(); }
   c.font = '12px ExchMono, Consolas, "Courier New", monospace';
-  if (tot > 0) { txt(c, fmtV(sb), padX, ty, 'left', '#19c3d8'); txt(c, fmtV(sa), w - padX, ty, 'right', '#19c3d8'); }
+  if (tot > 0) { txt(c, fmtV(sb), padX, ty, 'left', COL.vol); txt(c, fmtV(sa), w - padX, ty, 'right', COL.vol); }
   if (TA.t0) { var sd = new Date(TA.t0 + TZO); var nd = new Date(Date.now() + TZO); var st0 = pad2(sd.getUTCHours()) + ':' + pad2(sd.getUTCMinutes()) + ':' + pad2(sd.getUTCSeconds()); if (sd.getUTCDate() !== nd.getUTCDate() || sd.getUTCMonth() !== nd.getUTCMonth()) st0 = pad2(sd.getUTCDate()) + '.' + pad2(sd.getUTCMonth() + 1) + ' ' + st0; txt(c, T('since') + ' ' + st0, Math.round(w / 2), ty, 'center', COL.dim); }
   txt(c, tzName(TZM), padX, hy, 'left', COL.dim); txt(c, T('price'), x2, hy, 'right', COL.dim); txt(c, volUnit(), x3, hy, 'right', COL.dim);
   var step = Feed.tick; var rows = Feed.trades.length; syncScroll(p, rows);
@@ -1302,7 +1339,7 @@ function dvZone(x, y) {                                                         
 // ---- Deriv: вторая и третья производные накопленного объёма по цене (две панели под основным графиком) ----
 var DER = { on: false, sm: 2, e1: 2, e2: 2, f1: 0.35 };                                  // on - панель f''; sm - сглаживание; e1/e2 - состояние кнопок extr1/extr2 (0..3); f1 - доля высоты поля
 var DER_SM = ['max', 'high', 'norm', 'low', 'no']; var DER_SG = [24, 14, 8, 4, 0.7]; var DER_TH = [0.02, 0.02, 0.03, 0.05, 0.08]; var DER_MIN = 146; var DER_BH = 26;   // sigma ядра в пикселях; DER_MIN - высота, при которой в правой колонке помещается всё
-var DER_C1 = '#19c3d8'; var DER_C2 = '#4a9eff';                                      // extr1 (нули f'') - бирюзовый, extr2 (экстремумы f'') - синий
+var DER_C1 = '#9ed4ff'; var DER_C2 = '#4a9eff';                                      // extr1 (нули f'') - бирюзовый, extr2 (экстремумы f'') - синий
 (function () {
   try {
     DER.on = lsGet('bookDeriv') === '1'; var s = parseInt(lsGet('bookDerivSm'), 10); if (s >= 0 && s < 5) DER.sm = s;
@@ -2187,6 +2224,7 @@ function toggleMenu(btn, kind) {
   })(i);
   l.className = 'menuList show'; btn.className = (btn.getAttribute('data-base') || 'sb') + ' open'; menuOwner = btn;
   var r = btn.getBoundingClientRect(); l.style.top = (r.bottom + 4) + 'px'; l.style.right = Math.max(4, window.innerWidth - r.right) + 'px'; l.style.left = 'auto';
+  l.style.maxHeight = kind === 'tf' ? Math.max(120, window.innerHeight - (r.bottom + 4) - 8) + 'px' : '';   // список периодов умещается целиком (как в Чарте); у остальных меню прежние 60vh
 }
 var pickFrame = null;
 function openPicker() {
@@ -2254,7 +2292,7 @@ function openedByHome() {
     return true;                                                                // локальная копия: достаточно живого opener
   } catch (e) { return false; }
 }
-var leaving = false;
+var leaving = false; function goMark(on) { var b = document.getElementById('back'); if (b) b.className = on ? 'go' : ''; } goMark(false);
 // Вкладку могли выгрузить из памяти, пока она была в фоне: после восстановления opener пропадает, а sessionStorage остаётся.
 // Поэтому «пришли с главной» запоминаем в sessionStorage при первой загрузке.
 try { if (openedByHome()) sessionStorage.setItem('fromHome', '1'); } catch (e) { /* без хранилища — только по opener */ }
@@ -2271,14 +2309,14 @@ function homeNote() {
   document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 4000);
 }
 function goBack() {
-  if (leaving) return; leaving = true;                                          // повторные тапы не плодят переходы
+  if (leaving) return; leaving = true; goMark(true);                                          // повторные тапы не плодят переходы
   if (cameFromHome()) {                                                         // пришли с главной: закрываем эту вкладку, главная остаётся единственной
     try { if (window.opener) window.opener.focus(); } catch (e) { /* ничего */ }
     try { window.close(); } catch (e) { /* не закрылась */ }
     setTimeout(function () {
-      if (document.hidden) { leaving = false; return; }                         // вкладка закрывается/ушла в фон — на главную не идём
+      if (document.hidden) { leaving = false; goMark(false); return; }                         // вкладка закрывается/ушла в фон — на главную не идём
       homeAlive(function (alive) {
-        if (alive) { leaving = false; homeNote(); return; }                     // закрыть нельзя, а главная уже открыта — второй не плодим
+        if (alive) { leaving = false; goMark(false); homeNote(); return; }                     // закрыть нельзя, а главная уже открыта — второй не плодим
         location.replace('index-local.html');                        // главной нигде нет — открываем её здесь без новой записи в истории
       });
     }, 400);
@@ -2290,7 +2328,7 @@ function init() {
   document.documentElement.lang = LANG;
   var v = parseInt(lsGet('bookP') || '3', 10); if (v >= 0 && v <= 66) stepIdx = v;
   seoTitle(); Feed.start(); setTimeout(regWorker, 2500);
-  var back = byId('back'); back.title = T('back'); back.setAttribute('aria-label', T('back')); back.onclick = goBack;
+  var back = byId('back'); back.title = 'ExchEngine'; back.setAttribute('aria-label', 'ExchEngine'); back.onclick = goBack;
   var cb = byId('chartBtn'); cb.title = T('chart'); cb.setAttribute('aria-label', T('chart')); cb.onclick = function () { location.href = rootPath() + 'chart-local.html' + pairQuery(); };
   var ttl = byId('title'); ttl.title = T('pick'); ttl.onclick = function () { closeMenus(); openPicker(); };
   var rb = byId('btnRefresh'); rb.title = T('refresh'); rb.setAttribute('aria-label', T('refresh')); rb.onclick = refreshPage;                               // как в чарте: страница загружается заново
@@ -2304,7 +2342,7 @@ function init() {
   try { if (document.fonts && document.fonts.load) { document.fonts.load('12px ExchMono').then(function () { return document.fonts.load('bold 12px ExchMono'); }).then(function () { draw(); }, function () { /* остаётся Consolas */ }); } } catch (e) { /* без document.fonts — запасной шрифт */ }   // холсты перерисуются, когда шрифт готов
   document.addEventListener('keydown', function (e) { if (e.keyCode === 27) { if (pickFrame) closePick(); else closeMenus(); } else onKey(e); });
   window.addEventListener('blur', closeMenus);                                  // тап внутри iframe выбора пары до document не доходит
-  window.addEventListener('pageshow', function (e) { leaving = false; if (e.persisted) { closePick(); closeMenus(); } });
+  window.addEventListener('pageshow', function (e) { leaving = false; goMark(false); if (e.persisted) { closePick(); closeMenus(); } });
   var rt = 0; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { layout(); if (!editing()) prPlaceMenu(); }, 60); });
   window.addEventListener('orientationchange', function () { setTimeout(layout, 200); });
 }

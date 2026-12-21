@@ -3,6 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<script>
+/* Fresh-page tap guard: taps/clicks in the first 500 ms after the page is first shown are dropped (a repeated tap on the previous page's button must not hit this one). */
+(function () {
+  var W = 500, bu = 1e15, gT = false, gM = false, lt = 0, de = document;
+  function now() { return new Date().getTime(); }
+  function arm() { bu = now() + W; }
+  function sw(e) {
+    var t = e.type, n = now(), b = n < bu, kill = false;
+    if (t === 'touchstart') { gT = b; if (b) { lt = n; kill = true; } }
+    else if (t === 'touchend' || t === 'touchcancel') { if (b || gT) { lt = n; kill = true; } }
+    else if (t === 'mousedown' || t === 'pointerdown') { gM = b || (gT && n - lt < 800); kill = gM; }
+    else { kill = b || gM || (gT && n - lt < 800); if (t === 'click') gM = false; }
+    if (kill) { e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); if (t === 'click' || t === 'mousedown') e.preventDefault(); }
+  }
+  var ev = ['touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup'];
+  for (var i = 0; i < ev.length; i++) de.addEventListener(ev[i], sw, true);
+  de.addEventListener('DOMContentLoaded', function () {
+    if (window.requestAnimationFrame) window.requestAnimationFrame(arm); else arm();
+    setTimeout(function () { if (bu > 1e14 && !de.hidden) arm(); }, 1500);
+  });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) arm(); });
+})();
+</script>
 <title>ExchEngine - Crypto Exchange Rates Monitor</title>
 <script>
 (function () {
@@ -129,7 +152,7 @@
 })();
 </script>
 
-<meta name="description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No sign-up, no download. Works on Win 7 &amp; Android 7.">
+<meta name="description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No mandatory sign-up, no download. Works on Win 7 &amp; Android 7.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="author" content="Senior Crocodilian">
 <meta name="theme-color" content="#000000">
@@ -139,7 +162,7 @@
 <meta property="og:site_name" content="ExchEngine">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="ExchEngine - Crypto Exchange Rates Monitor">
-<meta property="og:description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No sign-up, no download. Works on Win 7 &amp; Android 7.">
+<meta property="og:description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No mandatory sign-up, no download. Works on Win 7 &amp; Android 7.">
 <meta property="og:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -148,7 +171,7 @@
 <!-- Twitter/X Card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="ExchEngine - Crypto Exchange Rates Monitor">
-<meta name="twitter:description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No sign-up, no download. Works on Win 7 &amp; Android 7.">
+<meta name="twitter:description" content="Light, user-friendly online monitor to watch and track crypto exchange rates. We don't track you back. No mandatory sign-up, no download. Works on Win 7 &amp; Android 7.">
 <meta name="twitter:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta name="twitter:image:alt" content="ExchEngine logo: a gear with the letter e — live crypto exchange prices and rates, running like clockwork">
 
@@ -472,15 +495,36 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     position: relative;
     min-height: calc(2rem + 2 * var(--controlGap));
   }
-  #appBottomBar .refreshBtn {
+  /* "+ Add" sits at the left edge of this row, the same vertical offset as the
+     refresh button had (gap = --controlGap above and below). Above
+     .headerMenuDim (41), below #addPairArea (45), like Services before. */
+  #appBottomBar .addToggleBtn {
+    position: absolute;
+    left: 0;
+    top: var(--controlGap);
+    z-index: 41;
+  }
+  /* Invisible placeholder for a future button: right edge of this row, where
+     Refresh used to be (same size as .iconMenuBtn). Takes no clicks. */
+  #appBottomBar .appBottomSlot {
     position: absolute;
     right: 0;
     top: var(--controlGap);
-    /* Above .headerMenuDim (z-index:40), like Services (41): the button stays
-       crisp while a header menu / Services dims everything else. Below
-       #addPairArea (45), so an open dropdown still covers it. */
+    width: 2.4rem;
+    height: 2rem;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* Refresh: right end of the tab row (the old Services place). Above
+     .headerMenuDim like Services was; below #addPairArea (45). */
+  #tabStripRow .refreshBtn {
+    position: relative;
+    flex-shrink: 0;
     z-index: 41;
   }
+  /* Services moved to the left of the menu row (the old "+ Add" place): its
+     dropdown grows to the right from the button's left edge. */
+  #addPairArea .servicesMenu { right: auto; left: 0; }
   /* Bottom phrase: same font size as .appSlogan, grey (#999), centred. Text comes
      from I18N (key sloganBottom) via applySloganLang. */
   .appBottomPhrase {
@@ -1222,6 +1266,51 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     color: #ddd;
   }
 
+  /* Links in header-style drop-down lists (the intro "Exchanges" / "Currencies" lists): the same look as the buttons above. */
+  .headerDropdownMenu a {
+    display: flex;
+    align-items: center;
+    background: #24242a;
+    color: #ddd;
+    border: 1px solid #333;
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    height: 2rem;
+    box-sizing: border-box;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .headerDropdownMenu a:hover { border-color: #555; color: #eee; }
+  }
+  /* Intro of an empty tab: row of "Exchanges" (button + list, 2 columns) and "Currencies" (search field + list, 1 column). */
+  .introRow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem; margin: 0.5rem 0 0; }
+  .introMenuWrap { position: relative; display: inline-block; vertical-align: top; }
+  .introMenu { right: auto; left: 0; }
+  .introMenu.open { z-index: 60; }
+  .introMenuEx.open { grid-template-columns: repeat(2, 1fr); } /* equal columns = width of the longest exchange name (max-content sizing of 1fr tracks) */
+  .addToggleBtn.introMenuBtn.open { border-color: #4a9d6e; color: #7fd9a5; }
+  .introMenuBtn .introCaret { font-size: 0.7em; opacity: 0.8; }
+  /* The chart / order-book buttons inside the sentence: the same face as the buttons of the Book / Chart pages (#chartBtn / #book). */
+  a.introIconBtn {
+    display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; position: relative; top: -1px;
+    width: 2.4rem; height: 2rem; box-sizing: border-box; margin: 0; padding: 0; text-decoration: none;
+    background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; flex-shrink: 0;
+  }
+  a.introIconBtn svg { width: 17px; height: 17px; stroke-width: 1; display: block; }
+  a.introIconBtn path { vector-effect: non-scaling-stroke; }
+  @media (hover: hover) and (pointer: fine) { a.introIconBtn:hover { border-color: #555; } }
+  /* Search field: the same look as the pair field of the note dialog (.searchInputRow input), magnifier on the right. */
+  .introField { position: relative; display: block; }
+  .introField input {
+    width: 9.5rem; max-width: 100%; height: 2rem; box-sizing: border-box;
+    background: #0f0f12; border: 1px solid #333; border-radius: 6px;
+    color: #eee; padding: 0 1.9rem 0 0.5rem; font-size: 0.9rem; line-height: calc(2rem - 2px);
+  }
+  .introField input:focus { outline: none; border-color: #ccc; }
+  .introField svg { position: absolute; right: 0.5rem; top: 50%; margin-top: -0.5rem; width: 1rem; height: 1rem; color: #888; pointer-events: none; }
   /* Colour / line-height / inter-line gap match Welcome (.welcomeLine:
      color #ccc, font-size 0.9rem, line-height 1.35, margin-bottom 0.35rem).
      .emptyTabPara gap 0.5rem matches .welcomeClosing between blocks. */
@@ -1825,7 +1914,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     bottom: 0.4125rem;
     right: 0.8rem;
     font-size: 0.7rem; /* = .exchangeTag, by explicit request (was 0.75rem) */
-    color: #9ed4ff; /* light blue (by explicit request); it was #4a9eff (the tone of the "+Add" plus / the globe) */
+    color: var(--pmVol, #9ed4ff); /* the through "volume" colour (Settings → Price marker → Volume, pmVol; default light blue #9ed4ff, by explicit request); it was #4a9eff */
     font-variant-numeric: tabular-nums;
     white-space: nowrap; /* does not wrap onto 2 lines: the same principle as bid/ask had */
   }
@@ -1842,7 +1931,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
      any more — only the currency-pair name changes, to the same turquoise
      as .volume (#9ed4ff), as a single at-a-glance stale marker instead of
      an overall darkened palette. */
-  .row.staleDim .pairName { color: #9ed4ff; }                   /* was #999, dimmed from #ccc; now matches .volume's turquoise instead */
+  .row.staleDim .pairName { color: var(--pmVol, #9ed4ff); }                   /* was #999, dimmed from #ccc; now matches .volume's turquoise instead */
   /* Loss of connection with our server (not to be confused with .price.err:
      that error comes FROM the server). Here the server does not respond at
      all, so the volume number is neither erased nor hidden (task for the note
@@ -6016,7 +6105,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     right: 0.8rem;
     /* bottom is by JS: flush with the bottom of the price (as .volume) */
     font-size: 0.7rem;
-    color: #9ed4ff;
+    color: var(--pmVol, #9ed4ff);
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
     text-align: right;
@@ -6314,11 +6403,11 @@ if (window.__pick) document.documentElement.className += ' pickMode';
      in any layout (it used to be an absolutely positioned child of the flex #appTopBar, which ignores such
      children) — moving it changes nothing visually. Fixed English SEO text, not translated (see
      applySloganLang area / I18N h1 key note in JS). -->
-<h1 id="pageH1" class="srOnly" title="Online crypto exchange rates monitor — no sign-up, no download">ExchEngine — live crypto rates monitor: Bitcoin (BTC), Ethereum (ETH), USDT, USDC, watchlists and charts</h1>
+<h1 id="pageH1" class="srOnly" title="Online crypto exchange rates monitor — no mandatory sign-up, no download">ExchEngine — live crypto rates monitor: Bitcoin (BTC), Ethereum (ETH), USDT, USDC, watchlists and charts</h1>
 <noscript>
   <h2>ExchEngine — Crypto Exchange Rates Monitor</h2>
   <p>ExchEngine is a light, user-friendly online monitor for watching and tracking
-  cryptocurrency exchange rates from multiple exchanges in one place. No sign-up,
+  cryptocurrency exchange rates from multiple exchanges in one place. No mandatory sign-up,
   no download, and we don't track you back. It works on modern browsers as well as
   on Windows 7 and Android 7.</p>
   <p>Please enable JavaScript in your browser to see live rates.</p>
@@ -6329,7 +6418,24 @@ if (window.__pick) document.documentElement.className += ' pickMode';
     <h2 id="appSlogan" class="appSlogan"><span id="appSloganText" lang="en">Right Place, Right Time, Right Amount</span></h2>
   </div>
   <div id="addPairArea">
-    <button id="addPairToggle" class="addToggleBtn"><span class="addToggleIcon">+</span><span id="addToggleLabel" class="addToggleLabel">Добавить</span></button>
+    <div id="servicesArea">
+      <button id="servicesBtn" class="servicesBtn" type="button" title="Services">
+        <!-- 2×2 grid — typical "choose a service / category" glyph
+             (crypto / stocks / on-off-ramp / …). Outline only, same
+             stroke weight feel as the gear (≈1.5 in 24 viewBox → ~1px
+             on a 17px output). -->
+        <svg class="servicesIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="7" height="7" rx="1.2"></rect>
+          <rect x="13" y="4" width="7" height="7" rx="1.2"></rect>
+          <rect x="4" y="13" width="7" height="7" rx="1.2"></rect>
+          <rect x="13" y="13" width="7" height="7" rx="1.2"></rect>
+        </svg>
+      </button>
+      <!-- Content fixed in English (same rule as #settingsMenu): not localised. -->
+      <div id="servicesMenu" class="headerDropdownMenu servicesMenu">
+        <button type="button" data-headermenu-item="services">More services soon</button>
+      </div>
+    </div>
     <span id="appLogo" role="img" aria-label="ExchEngine - the best crypto exchange rates monitor">
       <!-- role="img" + aria-label (instead of the former aria-hidden="true"), by
         explicit request: the logo is drawn by hand as a set of SVG paths (see
@@ -6558,18 +6664,14 @@ if (window.__pick) document.documentElement.className += ' pickMode';
       </div>
     </div>
   </div>
-  <!-- Bottom bar: between the header button row and the tab strip. -->
+  <!-- Bottom bar: between the header button row and the tab strip: "+ Add" (left), the phrase (centre), invisible placeholder (right). -->
   <div id="appBottomBar">
+    <!-- "+ Add": left edge of this row (moved here from the menu row; only its vertical position changed). -->
+    <button id="addPairToggle" class="addToggleBtn"><span class="addToggleIcon">+</span><span id="addToggleLabel" class="addToggleLabel">Добавить</span></button>
     <!-- Bottom phrase: text from I18N (key sloganBottom) via applySloganLang; lang follows the interface language. -->
     <h2 id="appBottomPhrase" class="appBottomPhrase"><span id="appBottomPhraseText" lang="en">Cryptocurrency Rates</span></h2>
-    <!-- Refresh: right edge, between the hamburger (row above) and Services
-         (tab row below); same size as .iconMenuBtn, gap = --controlGap. -->
-    <button id="refreshBtn" class="iconMenuBtn refreshBtn" type="button" title="Refresh">
-      <svg class="refreshIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.41" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 12a8 8 0 1 1-2.6-5.9"></path>
-        <path d="M20 4v5h-5"></path>
-      </svg>
-    </button>
+    <!-- Placeholder (invisible, not clickable): reserved for a future button at the right edge of this row, the place where Refresh used to be; same size as .iconMenuBtn (2.4rem x 2rem). Replace this span with the new button. -->
+    <span id="appBottomSlot" class="appBottomSlot" aria-hidden="true"></span>
   </div>
   <!-- Dim overlay shown beneath an open header menu (lang/settings/
        hamburger) — per request: "the tab strip and everything below is
@@ -6578,29 +6680,18 @@ if (window.__pick) document.documentElement.className += ' pickMode';
   <div id="headerMenuDim" class="headerMenuDim"></div>
   <div id="tabStripRow">
     <div id="tabStrip"></div>
-    <div id="servicesArea">
-      <button id="servicesBtn" class="servicesBtn" type="button" title="Services">
-        <!-- 2×2 grid — typical "choose a service / category" glyph
-             (crypto / stocks / on-off-ramp / …). Outline only, same
-             stroke weight feel as the gear (≈1.5 in 24 viewBox → ~1px
-             on a 17px output). -->
-        <svg class="servicesIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="4" y="4" width="7" height="7" rx="1.2"></rect>
-          <rect x="13" y="4" width="7" height="7" rx="1.2"></rect>
-          <rect x="4" y="13" width="7" height="7" rx="1.2"></rect>
-          <rect x="13" y="13" width="7" height="7" rx="1.2"></rect>
-        </svg>
-      </button>
-      <!-- Content fixed in English (same rule as #settingsMenu): not localised. -->
-      <div id="servicesMenu" class="headerDropdownMenu servicesMenu">
-        <button type="button" data-headermenu-item="services">More services soon</button>
-      </div>
-    </div>
+    <!-- Refresh: right end of the tab row (the place Services used to have); same size as .iconMenuBtn, gap = --controlGap. -->
+    <button id="refreshBtn" class="iconMenuBtn refreshBtn" type="button" title="Refresh">
+      <svg class="refreshIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.41" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 12a8 8 0 1 1-2.6-5.9"></path>
+        <path d="M20 4v5h-5"></path>
+      </svg>
+    </button>
   </div>
   <div id="list">
 <!-- STATIC-SEO:BEGIN (generated from I18N.en by gen_static_seo.js; hidden until JS replaces it in render(); do not edit by hand) -->
 <div id="staticSeo" class="staticSeo">
-<div class="empty"><div class="emptyTabPara"><span class="emptyTabLeadPhrase">To track a cryptocurrency rate</span> — press this <button type="button" class="addToggleBtn emptyTabAddBtn" tabindex="-1"><span class="addToggleIcon">+</span><span class="addToggleLabel">Add</span></button> button, or the one in the menu row above, to create and add a new note.</div><div>In this note you will be able to choose</div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>a currency pair,</span></div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>an exchange</span></div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>and a watchlist, a tab, on which this note will appear as a tile.</span></div><div class="emptyTabPara emptyTabClosing">For a quick start, you may place Senior Crocodilian's <button type="button" class="addToggleBtn emptyTabAppetizerBtn" tabindex="-1">appetizer watchlist</button> on this tab right away. (You can modify or delete this list later.)</div></div>
+<div class="empty"><div class="emptyTabPara"><span class="emptyTabLeadPhrase">To track a cryptocurrency rate</span> — press this <button type="button" class="addToggleBtn emptyTabAddBtn" tabindex="-1"><span class="addToggleIcon">+</span><span class="addToggleLabel">Add</span></button> button, or the one in the menu row above, to create and add a new note.</div><div>In this note you will be able to choose</div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>a currency pair,</span></div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>an exchange</span></div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>and a watchlist, a tab, on which this note will appear as a tile.</span></div><div class="emptyTabPara emptyTabClosing">For a quick start, you may place Senior Crocodilian's <button type="button" class="addToggleBtn emptyTabAppetizerBtn" tabindex="-1">appetizer watchlist</button> on this tab right away. (You can modify or delete this list later.)</div><div class="emptyTabPara emptyTabClosing">You may also open</div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>a chart <a class="introIconBtn" href="chart-local.html" title="Chart" aria-label="Chart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17.5L9 11.5L13 15L20.5 6.5"></path><path d="M3.5 20.5H20.5"></path></svg></a> with analysis tools</span></div><div class="emptyTabLine"><span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>or an order book and depth <a class="introIconBtn" href="book-local.html" title="Order book and depth" aria-label="Order book and depth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5C6.5 5 9.5 5.5 12 7.2V19.2C9.5 17.7 6.5 17.2 3.5 17.7Z"></path><path d="M20.5 5.5C17.5 5 14.5 5.5 12 7.2V19.2C14.5 17.7 17.5 17.2 20.5 17.7Z"></path><path d="M6 10H9M6 13.5H9M15 10H18M15 13.5H18"></path></svg></a>.</span></div><div>Pick a pair and exchange there, then it could be saved as a note to a watchlist from there as well.</div><div>And much more <svg class="helpInlineIcon helpSmiley" viewBox="2.5 2.5 19 19" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="10" r="1.1" fill="currentColor" stroke="none"/><path d="M8 14.5c1.2 1.7 2.8 2.5 4 2.5s2.8-0.8 4-2.5"/></svg></div></div>
 <div class="staticSeoPanels">
 <section class="infoPanel infoPanel--welcome">
 <div class="infoPanelTitle">Welcome to ExchEngine!</div>
@@ -6624,7 +6715,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
 <div class="infoPanelLegalHeader"><div class="infoPanelTitle">Exchange Engine That Never Stops</div></div>
 <div class="docFooter docFooterLinks"><a class="docFooterLink" href="https://www.exchengine.com/about.html">About Us</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/contacts.html">Contacts</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/disclaimer.html">Disclaimer</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/privacy.html">Privacy Policy</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/terms.html">Terms of Service</a></div>
 <div class="infoPanelLegalCopy"><img class="legalCopyLogo" loading="lazy" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins">ExchEngine © 2005–2026. Released under the MIT License.</div>
-<div class="infoPanelBld">2026-12-14 20:29</div>
+<div class="infoPanelBld">2026-12-21 04:23</div>
 </section>
 </div>
 </div>
@@ -6634,7 +6725,14 @@ if (window.__pick) document.documentElement.className += ' pickMode';
 <div class="staticSeoPanels">
 <section class="infoPanel infoPanel--welcome">
 <div class="infoPanelTitle">More than a rates monitor</div>
-<div class="infoPanelBody"><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>A TabTrader alternative that runs in the browser: a crypto price tracker with watchlists and notes on tiles, free and without an account.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>A lighter alternative to TradingView for crypto: candlestick charts, indicators, drawing tools and your own formulas, with no sign-up, no download and nothing hidden behind a subscription.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Charts: tap the left half of any tile to open its full-screen <a href="chart-local.html">crypto chart</a> with 19 chart types (candles, Heikin Ashi, Renko, Kagi, point and figure and more), 104 built-in indicators and oscillators, Fibonacci and Elliott wave tools, trend lines, and timeframes from 1 minute to 1 week.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Your own tools: write custom indicators and analysis scripts in a built-in JS-like formula language, and export or import your whole set of tools and markup.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Order book: a live <a href="book-local.html">order book, market depth and recent trades</a> of a pair, with a depth probe (Δ%) that compares the volume needed to move the price down and up.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Prices by exchange: the price of a coin today on every supported exchange with the cheapest one shown, for example <a href="https://www.exchengine.com/bitcoin-price.html">Bitcoin</a> and <a href="https://www.exchengine.com/ethereum-price.html">Ethereum</a>, and an <a href="https://www.exchengine.com/crypto-prices.html">index of all coin prices</a>.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Exchanges: Binance, Bybit, OKX, MEXC, Gate.io, KuCoin, Kraken, Poloniex, Bitget, BingX, Coinbase and HTX.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>The interface and the price pages come in 22 languages; everything is free, with no sign-up, and it works on Windows 7 and Android 7.</span></div></div>
+<div class="infoPanelBody"><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>A TabTrader alternative that runs in the browser: a crypto price tracker with watchlists and notes on tiles, free and without an account.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>A lighter alternative to TradingView for crypto: candlestick charts, indicators, drawing tools and your own formulas, with no mandatory sign-up, no need to install and nothing hidden behind a subscription.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Charts: tap the left half of any tile to open its full-screen <a href="chart-local.html">crypto chart</a> with 19 chart types (candles, Heikin Ashi, Renko, Kagi, point and figure and more), 104 built-in indicators and oscillators, Fibonacci and Elliott wave tools, trend lines, and timeframes from 1 minute to 1 week.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Your own tools: write custom indicators and analysis scripts in a built-in JS-like formula language, and export or import your whole set of tools and markup.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Order book: a live <a href="book-local.html">order book, market depth and recent trades</a> of a pair, with a depth probe (Δ%) that compares the volume needed to move the price down and up.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Prices by exchange: the price of a coin today on every supported exchange with the cheapest one shown, for example <a href="https://www.exchengine.com/bitcoin-price.html">Bitcoin</a> and <a href="https://www.exchengine.com/ethereum-price.html">Ethereum</a>, and an <a href="https://www.exchengine.com/crypto-prices.html">index of all coin prices</a>.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>Exchanges: Binance, Bybit, OKX, MEXC, Gate.io, KuCoin, Kraken, Poloniex, Bitget, BingX, Coinbase and HTX.</span></div><div class="welcomeLine"><span class="barrierArrow"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span><span>The interface and the price pages come in 22 languages; everything is free, with no mandatory sign-up, and it works on Windows 7 and Android 7.</span></div></div>
+</section>
+<!-- STATIC-LINKS (generated once from MQ_COINS/ALL_EXCHANGES; refresh when the hub list changes) -->
+<section class="infoPanel infoPanel--welcome">
+<div class="infoPanelTitle">Chart, order book, exchanges and coins</div>
+<div class="infoPanelBody"><div class="welcomeLine">Open a <a href="chart-local.html">price chart with analysis tools</a> or an <a href="book-local.html">order book and depth</a> right away.</div>
+<div class="welcomeLine">Exchanges: <a href="https://www.exchengine.com/binance-crypto-prices.html">Binance</a> | <a href="https://www.exchengine.com/bingx-crypto-prices.html">BingX</a> | <a href="https://www.exchengine.com/bitget-crypto-prices.html">Bitget</a> | <a href="https://www.exchengine.com/bybit-crypto-prices.html">Bybit</a> | <a href="https://www.exchengine.com/coinbase-crypto-prices.html">Coinbase</a> | <a href="https://www.exchengine.com/gateio-crypto-prices.html">Gate.io</a> | <a href="https://www.exchengine.com/htx-crypto-prices.html">HTX</a> | <a href="https://www.exchengine.com/kraken-crypto-prices.html">Kraken</a> | <a href="https://www.exchengine.com/kucoin-crypto-prices.html">KuCoin</a> | <a href="https://www.exchengine.com/mexc-crypto-prices.html">MEXC</a> | <a href="https://www.exchengine.com/okx-crypto-prices.html">OKX</a> | <a href="https://www.exchengine.com/poloniex-crypto-prices.html">Poloniex</a>.</div>
+<div class="welcomeLine">Coins: <a href="https://www.exchengine.com/bitcoin-price.html">Bitcoin</a> | <a href="https://www.exchengine.com/ethereum-price.html">Ethereum</a> | <a href="https://www.exchengine.com/solana-price.html">Solana</a> | <a href="https://www.exchengine.com/xrp-price.html">Ripple</a> | <a href="https://www.exchengine.com/bnb-price.html">Binance Coin</a> | <a href="https://www.exchengine.com/dogecoin-price.html">Dogecoin</a> | <a href="https://www.exchengine.com/cardano-price.html">Cardano</a> | <a href="https://www.exchengine.com/tron-price.html">TRON</a> | <a href="https://www.exchengine.com/chainlink-price.html">Chainlink</a> | <a href="https://www.exchengine.com/avalanche-price.html">Avalanche</a> | <a href="https://www.exchengine.com/gram-price.html">Gram</a> | <a href="https://www.exchengine.com/polkadot-price.html">Polkadot</a> | <a href="https://www.exchengine.com/litecoin-price.html">Litecoin</a> | <a href="https://www.exchengine.com/shiba-inu-price.html">Shiba Inu</a> | <a href="https://www.exchengine.com/bitcoin-cash-price.html">Bitcoin Cash</a> | <a href="https://www.exchengine.com/stellar-price.html">Stellar</a> | <a href="https://www.exchengine.com/cosmos-price.html">Cosmos</a> | <a href="https://www.exchengine.com/uniswap-price.html">Uniswap</a> | <a href="https://www.exchengine.com/near-protocol-price.html">NEAR Protocol</a> | <a href="https://www.exchengine.com/aptos-price.html">Aptos</a> | <a href="https://www.exchengine.com/arbitrum-price.html">Arbitrum</a> | <a href="https://www.exchengine.com/optimism-price.html">Optimism</a> | <a href="https://www.exchengine.com/filecoin-price.html">Filecoin</a> | <a href="https://www.exchengine.com/ethereum-classic-price.html">Ethereum Classic</a> | <a href="https://www.exchengine.com/internet-computer-price.html">Internet Computer</a> | <a href="https://www.exchengine.com/hedera-price.html">Hedera</a> | <a href="https://www.exchengine.com/sui-price.html">Sui</a> | <a href="https://www.exchengine.com/pepe-price.html">Pepe</a> | <a href="https://www.exchengine.com/aave-price.html">Aave</a> | <a href="https://www.exchengine.com/crypto-prices.html">all coin hubs</a> | <a href="https://www.exchengine.com/crypto-prices-all.html">All coins A–Z</a> | <a href="https://www.exchengine.com/crypto-names-all.html">Coins by name A–Z</a>.</div></div>
 </section>
 </div>
 </div>
@@ -7696,6 +7794,15 @@ const I18N = {
     schemaVolume: 'Объем',
     schemaChart: 'График\nцены\nза\nпериод',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Для отслеживания курса криптовалюты</span>, — нажмите эту кнопку {addBtn} или такую же в строке меню выше, чтобы создать и добавить новую заметку.</div><div>В этой заметке Вы сможете выбрать</div><div class="emptyTabLine">{arrow}<span>валютную пару,</span></div><div class="emptyTabLine">{arrow}<span>биржу</span></div><div class="emptyTabLine">{arrow}<span>и список наблюдения, вкладку, – на которой эта заметка будет отображаться на плитке.</span></div><div class="emptyTabPara emptyTabClosing">Для быстрого старта Вы можете сразу поместить на эту вкладку {appetizerBtn} от Старого Крокодильца. (Впоследствии этот список можно изменить или удалить.)</div>',
+    // Intro on an empty tab (below the appetizer sentence): quick links to the chart, the order book, the exchange hubs and the coin hubs.
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Также можно сразу открыть</div><div class="emptyTabLine">{arrow}<span>график {chartBtn} с аналитическими инструментами,</span></div><div class="emptyTabLine">{arrow}<span>или книгу ордеров и глубины {bookBtn}&nbsp;.</span></div><div>Выберите там валютную пару и биржу, и оттуда же их можно сохранить в заметку списка наблюдения.</div>',
+    emptyTabMore2: 'И много ещё полезного {smile}',
+    introChartTitle: 'График',
+    introBookTitle: 'Книга ордеров и глубины',
+    introExchanges: 'Биржи',
+    introCurrencies: 'Валюты',
+    introAllCoins: 'Все монеты A–Z',
+    helpIntro: "Предисловие:\nКраткая инструкция по сервису и его разделам.\nВсегда показывается на пустой или новой вкладке.",
     welcomeTitle: 'Добро пожаловать к ExchEngine!',
     welcomeCollapsedLabel: 'Добро пожаловать!',
     welcomeLine1: 'Вы следите за рынком и отслеживаете курсы — мы же за Вами не следим, никак не отслеживаем Ваше поведение, предпочтения, привычки.',
@@ -7953,6 +8060,15 @@ const I18N = {
     schemaVolume: 'Volume',
     schemaChart: 'Price\nchart\nfor\nperiod',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">To track a cryptocurrency rate</span> — press this {addBtn} button, or the one in the menu row above, to create and add a new note.</div><div>In this note you will be able to choose</div><div class="emptyTabLine">{arrow}<span>a currency pair,</span></div><div class="emptyTabLine">{arrow}<span>an exchange</span></div><div class="emptyTabLine">{arrow}<span>and a watchlist, a tab, on which this note will appear as a tile.</span></div><div class="emptyTabPara emptyTabClosing">For a quick start, you may place Senior Crocodilian\'s {appetizerBtn} on this tab right away. (You can modify or delete this list later.)</div>',
+    // Intro on an empty tab (below the appetizer sentence): quick links to the chart, the order book, the exchange hubs and the coin hubs.
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">You may also open</div><div class="emptyTabLine">{arrow}<span>a chart {chartBtn} with analysis tools,</span></div><div class="emptyTabLine">{arrow}<span>or an order book and depth {bookBtn}&nbsp;.</span></div><div>From either page you can pick a currency pair and an exchange and save them into a watchlist note.</div>',
+    emptyTabMore2: 'And much more {smile}',
+    introChartTitle: 'Chart',
+    introBookTitle: 'Order book and depth',
+    introExchanges: 'Exchanges',
+    introCurrencies: 'Currencies',
+    introAllCoins: 'All coins A–Z',
+    helpIntro: "Intro:\nA short guide to the service and its sections.\nAlways shown on an empty or new tab.",
     welcomeTitle: 'Welcome to ExchEngine!',
     welcomeCollapsedLabel: 'Welcome message',
     welcomeLine1: 'You watch and track the rates \u2014 we don\'t watch you, nor do we track your behaviour or preferences.',
@@ -8062,6 +8178,14 @@ const I18N = {
     staleAgoLabel: '前',
     hourAbbrev: '小时',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">为了追踪加密货币汇率</span> — 请按此处的 {addBtn} 按钮，或上方菜单栏中的同一按钮，以创建并添加新笔记。</div><div>在此笔记中您可以选择</div><div class="emptyTabLine">{arrow}<span>货币交易对，</span></div><div class="emptyTabLine">{arrow}<span>交易所</span></div><div class="emptyTabLine">{arrow}<span>以及观察列表、标签页，此笔记将以卡片形式显示在该标签页上。</span></div><div class="emptyTabPara emptyTabClosing">为了快速开始，您可以立即将 Senior Crocodilian 的{appetizerBtn}放到此标签页上。（之后可以修改或删除此列表。）</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">您还可以直接打开</div><div class="emptyTabLine">{arrow}<span>图表 {chartBtn} 带有分析工具，</span></div><div class="emptyTabLine">{arrow}<span>或订单簿与深度图 {bookBtn}。</span></div><div>在任一页面中，您都可以选择交易对和交易所，并将其保存为观察列表中的笔记。</div>',
+    emptyTabMore2: '还有更多精彩内容 {smile}',
+    introChartTitle: '图表',
+    introBookTitle: '订单簿与深度',
+    introExchanges: '交易所',
+    introCurrencies: '货币',
+    introAllCoins: '全部币种 A–Z',
+    helpIntro: "简介：\n关于本服务及其各部分的简短指南。\n始终显示在空白或新建的标签页上。",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: '法律信息',
     schemaTitle: '数据布局示意图',
@@ -8293,6 +8417,14 @@ const I18N = {
     staleAgoLabel: 'hace',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Para seguir el tipo de cambio de una criptomoneda</span> — pulse este botón {addBtn} o el de la fila del menú superior para crear y añadir una nota nueva.</div><div>En esta nota podrá elegir</div><div class="emptyTabLine">{arrow}<span>un par de divisas,</span></div><div class="emptyTabLine">{arrow}<span>un exchange</span></div><div class="emptyTabLine">{arrow}<span>y una lista de seguimiento, una pestaña, en la que esta nota se mostrará como ficha.</span></div><div class="emptyTabPara emptyTabClosing">Para un inicio rápido, puede colocar de inmediato en esta pestaña la {appetizerBtn} de Senior Crocodilian. (Después podrá modificar o eliminar esta lista.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">También puede abrir directamente</div><div class="emptyTabLine">{arrow}<span>un gráfico {chartBtn} con herramientas de análisis,</span></div><div class="emptyTabLine">{arrow}<span>o un libro de órdenes y profundidad {bookBtn}&nbsp;.</span></div><div>Desde cualquiera de las dos páginas puede elegir un par de divisas y un exchange y guardarlos como nota en una lista de seguimiento.</div>',
+    emptyTabMore2: 'Y mucho más {smile}',
+    introChartTitle: 'Gráfico',
+    introBookTitle: 'Libro de órdenes y profundidad',
+    introExchanges: 'Exchanges',
+    introCurrencies: 'Monedas',
+    introAllCoins: 'Todas las monedas A–Z',
+    helpIntro: "Introducción:\nUna breve guía del servicio y sus secciones.\nSe muestra siempre en una pestaña vacía o nueva.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Aviso legal',
     schemaTitle: 'Esquema de distribución de datos',
@@ -8524,6 +8656,14 @@ const I18N = {
     staleAgoLabel: 'il y a',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Pour suivre le cours d’une cryptomonnaie</span> — appuyez sur ce bouton {addBtn} ou sur celui de la barre de menu ci-dessus afin de créer et d’ajouter une nouvelle note.</div><div>Dans cette note vous pourrez choisir</div><div class="emptyTabLine">{arrow}<span>une paire de devises,</span></div><div class="emptyTabLine">{arrow}<span>une plateforme d’échange</span></div><div class="emptyTabLine">{arrow}<span>et une liste de surveillance, un onglet, sur lequel cette note s’affichera sous forme de tuile.</span></div><div class="emptyTabPara emptyTabClosing">Pour un démarrage rapide, vous pouvez placer tout de suite sur cet onglet la {appetizerBtn} de Senior Crocodilian. (Vous pourrez modifier ou supprimer cette liste plus tard.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Vous pouvez aussi ouvrir tout de suite</div><div class="emptyTabLine">{arrow}<span>un graphique {chartBtn} avec des outils d’analyse,</span></div><div class="emptyTabLine">{arrow}<span>ou un carnet d’ordres et sa profondeur {bookBtn}&nbsp;.</span></div><div>Depuis l’une ou l’autre de ces pages, vous pouvez choisir une paire de devises et une plateforme, puis les enregistrer comme note dans une liste de suivi.</div>',
+    emptyTabMore2: 'Et bien plus encore {smile}',
+    introChartTitle: 'Graphique',
+    introBookTitle: 'Carnet d’ordres et profondeur',
+    introExchanges: 'Plateformes',
+    introCurrencies: 'Devises',
+    introAllCoins: 'Toutes les cryptos A–Z',
+    helpIntro: "Introduction :\nUn bref guide du service et de ses sections.\nToujours affiché sur un onglet vide ou nouveau.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Mentions légales',
     schemaTitle: 'Schéma de répartition des données',
@@ -8756,6 +8896,14 @@ const I18N = {
     staleAgoLabel: 'vor',
     hourAbbrev: 'Std.',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Um einen Kryptowährungskurs zu verfolgen</span> — tippen Sie auf diese Schaltfläche {addBtn} oder auf die in der Menüleiste oben, um eine neue Notiz zu erstellen und hinzuzufügen.</div><div>In dieser Notiz können Sie wählen</div><div class="emptyTabLine">{arrow}<span>ein Währungspaar,</span></div><div class="emptyTabLine">{arrow}<span>eine Börse</span></div><div class="emptyTabLine">{arrow}<span>und eine Beobachtungsliste, einen Tab, auf dem diese Notiz als Kachel angezeigt wird.</span></div><div class="emptyTabPara emptyTabClosing">Für einen schnellen Start können Sie die {appetizerBtn} von Senior Crocodilian gleich auf diesen Tab setzen. (Diese Liste kann später geändert oder gelöscht werden.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Sie können auch gleich öffnen</div><div class="emptyTabLine">{arrow}<span>einen Chart {chartBtn} mit Analysewerkzeugen,</span></div><div class="emptyTabLine">{arrow}<span>oder ein Orderbuch samt Markttiefe {bookBtn}&nbsp;.</span></div><div>Auf beiden Seiten können Sie ein Währungspaar und eine Börse auswählen und beides als Notiz in einer Beobachtungsliste speichern.</div>',
+    emptyTabMore2: 'Und vieles mehr {smile}',
+    introChartTitle: 'Chart',
+    introBookTitle: 'Orderbuch und Markttiefe',
+    introExchanges: 'Börsen',
+    introCurrencies: 'Währungen',
+    introAllCoins: 'Alle Coins A–Z',
+    helpIntro: "Einführung:\nEine kurze Anleitung zum Dienst und seinen Bereichen.\nWird auf einem leeren oder neuen Tab immer angezeigt.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Rechtliches',
     schemaTitle: 'Datenstruktur-Schema',
@@ -8990,6 +9138,14 @@ const I18N = {
     staleAgoLabel: 'πριν',
     hourAbbrev: 'ώ',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Για να παρακολουθήσετε την ισοτιμία ενός κρυπτονομίσματος</span> — πατήστε αυτό το κουμπί {addBtn} ή το αντίστοιχο στη γραμμή μενού επάνω για να δημιουργήσετε και να προσθέσετε μια νέα σημείωση.</div><div>Σε αυτή τη σημείωση μπορείτε να επιλέξετε</div><div class="emptyTabLine">{arrow}<span>ένα ζεύγος νομισμάτων,</span></div><div class="emptyTabLine">{arrow}<span>ένα ανταλλακτήριο</span></div><div class="emptyTabLine">{arrow}<span>και μια λίστα παρακολούθησης, μια καρτέλα, στην οποία αυτή η σημείωση θα εμφανίζεται ως πλακίδιο.</span></div><div class="emptyTabPara emptyTabClosing">Για μια γρήγορη εκκίνηση μπορείτε να τοποθετήσετε αμέσως σε αυτή την καρτέλα τη {appetizerBtn} του Senior Crocodilian. (Αργότερα μπορείτε να τροποποιήσετε ή να διαγράψετε αυτή τη λίστα.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Μπορείτε επίσης να ανοίξετε αμέσως</div><div class="emptyTabLine">{arrow}<span>ένα γράφημα {chartBtn} με εργαλεία ανάλυσης,</span></div><div class="emptyTabLine">{arrow}<span>ή ένα βιβλίο εντολών και βάθος αγοράς {bookBtn}&nbsp;.</span></div><div>Σε οποιαδήποτε από τις δύο σελίδες μπορείτε να επιλέξετε ζεύγος νομισμάτων και ανταλλακτήριο και να τα αποθηκεύσετε ως σημείωση σε μια λίστα παρακολούθησης.</div>',
+    emptyTabMore2: 'Και πολλά ακόμη {smile}',
+    introChartTitle: 'Γράφημα',
+    introBookTitle: 'Βιβλίο εντολών και βάθος',
+    introExchanges: 'Ανταλλακτήρια',
+    introCurrencies: 'Νομίσματα',
+    introAllCoins: 'Όλα τα νομίσματα A–Z',
+    helpIntro: "Εισαγωγή:\nΜια σύντομη οδηγία για την υπηρεσία και τις ενότητές της.\nΕμφανίζεται πάντα σε κενή ή νέα καρτέλα.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Νομικές πληροφορίες',
     schemaTitle: 'Διάγραμμα διάταξης δεδομένων',
@@ -9221,6 +9377,14 @@ const I18N = {
     staleAgoLabel: 'yang lalu',
     hourAbbrev: 'j',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Untuk melacak kurs mata uang kripto</span> — tekan tombol {addBtn} ini atau tombol yang sama di baris menu di atas untuk membuat dan menambahkan catatan baru.</div><div>Dalam catatan ini Anda dapat memilih</div><div class="emptyTabLine">{arrow}<span>pasangan mata uang,</span></div><div class="emptyTabLine">{arrow}<span>exchange</span></div><div class="emptyTabLine">{arrow}<span>dan daftar pantauan, tab, tempat catatan ini akan ditampilkan sebagai ubin.</span></div><div class="emptyTabPara emptyTabClosing">Untuk mulai cepat, Anda dapat langsung menempatkan {appetizerBtn} dari Senior Crocodilian di tab ini. (Daftar ini nanti dapat diubah atau dihapus.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Anda juga bisa langsung membuka</div><div class="emptyTabLine">{arrow}<span>grafik {chartBtn} dengan alat analisis,</span></div><div class="emptyTabLine">{arrow}<span>atau buku order dan kedalaman pasar {bookBtn}&nbsp;.</span></div><div>Dari salah satu halaman itu, Anda bisa memilih pasangan mata uang dan exchange, lalu menyimpannya sebagai catatan ke daftar pantau.</div>',
+    emptyTabMore2: 'Dan masih banyak lagi {smile}',
+    introChartTitle: 'Grafik',
+    introBookTitle: 'Buku order dan kedalaman pasar',
+    introExchanges: 'Exchange',
+    introCurrencies: 'Mata uang',
+    introAllCoins: 'Semua koin A–Z',
+    helpIntro: "Pengantar:\nPanduan singkat tentang layanan ini dan bagian-bagiannya.\nSelalu ditampilkan di tab kosong atau baru.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Informasi hukum',
     schemaTitle: 'Diagram tata letak data',
@@ -9452,6 +9616,14 @@ const I18N = {
     staleAgoLabel: 'fa',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Per seguire il tasso di una criptovaluta</span> — premi questo pulsante {addBtn} oppure quello nella riga del menu in alto per creare e aggiungere una nuova nota.</div><div>In questa nota potrai scegliere</div><div class="emptyTabLine">{arrow}<span>una coppia di valute,</span></div><div class="emptyTabLine">{arrow}<span>un exchange</span></div><div class="emptyTabLine">{arrow}<span>e una lista di osservazione, una scheda, sulla quale questa nota verrà mostrata come riquadro.</span></div><div class="emptyTabPara emptyTabClosing">Per un avvio rapido può subito mettere in questa scheda la {appetizerBtn} di Senior Crocodilian. (In seguito questa lista si può modificare o eliminare.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Puoi anche aprire subito</div><div class="emptyTabLine">{arrow}<span>un grafico {chartBtn} con strumenti di analisi,</span></div><div class="emptyTabLine">{arrow}<span>oppure un order book con la profondità di mercato {bookBtn}&nbsp;.</span></div><div>Da una qualsiasi delle due pagine puoi scegliere una coppia di valute e un exchange e salvarli come nota in una lista di osservazione.</div>',
+    emptyTabMore2: 'E molto altro ancora {smile}',
+    introChartTitle: 'Grafico',
+    introBookTitle: 'Order book e profondità',
+    introExchanges: 'Exchange',
+    introCurrencies: 'Valute',
+    introAllCoins: 'Tutte le monete A–Z',
+    helpIntro: "Introduzione:\nUna breve guida al servizio e alle sue sezioni.\nSempre mostrata in una scheda vuota o nuova.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Note legali',
     schemaTitle: 'Schema della disposizione dei dati',
@@ -9683,6 +9855,14 @@ const I18N = {
     staleAgoLabel: '前',
     hourAbbrev: '時間',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">暗号資産のレートを追跡するには</span> — この {addBtn} ボタン、または上のメニュー行にある同じボタンを押して、新しいメモを作成・追加してください。</div><div>このメモでは次を選べます</div><div class="emptyTabLine">{arrow}<span>通貨ペア、</span></div><div class="emptyTabLine">{arrow}<span>取引所</span></div><div class="emptyTabLine">{arrow}<span>およびウォッチリスト、タブ（このメモがタイルとして表示される場所）。</span></div><div class="emptyTabPara emptyTabClosing">すばやく始めるには、Senior Crocodilian の{appetizerBtn}をこのタブにすぐに置けます。（このリストは後から変更または削除できます。）</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">次のものもすぐに開けます</div><div class="emptyTabLine">{arrow}<span>チャート {chartBtn} （分析ツール付き）、</span></div><div class="emptyTabLine">{arrow}<span>または注文板と市場の厚み {bookBtn}。</span></div><div>どちらのページからでも、通貨ペアと取引所を選び、ウォッチリストにメモとして保存できます。</div>',
+    emptyTabMore2: 'ほかにも便利な機能がたくさんあります {smile}',
+    introChartTitle: 'チャート',
+    introBookTitle: '注文板と市場の厚み',
+    introExchanges: '取引所',
+    introCurrencies: '通貨',
+    introAllCoins: '全コイン A–Z',
+    helpIntro: "はじめに：\nこのサービスと各セクションの簡単なガイドです。\n空のタブまたは新しいタブには常に表示されます。",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: '法的情報',
     schemaTitle: 'データ配置図',
@@ -9915,6 +10095,14 @@ const I18N = {
     staleAgoLabel: '전',
     hourAbbrev: '시간',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">암호화폐 시세를 추적하려면</span> — 이 {addBtn} 버튼 또는 위 메뉴 줄의 같은 버튼을 눌러 새 메모를 만들고 추가하세요.</div><div>이 메모에서 선택할 수 있는 항목</div><div class="emptyTabLine">{arrow}<span>통화 쌍,</span></div><div class="emptyTabLine">{arrow}<span>거래소</span></div><div class="emptyTabLine">{arrow}<span>및 관심 목록, 탭(이 메모가 타일로 표시되는 곳).</span></div><div class="emptyTabPara emptyTabClosing">빠른 시작을 위해 Senior Crocodilian의 {appetizerBtn}를 이 탭에 바로 놓을 수 있습니다. (이 목록은 나중에 수정하거나 삭제할 수 있습니다.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">바로 열 수도 있습니다</div><div class="emptyTabLine">{arrow}<span>차트 {chartBtn} (분석 도구 포함),</span></div><div class="emptyTabLine">{arrow}<span>또는 호가창과 시장 깊이 {bookBtn}&nbsp;.</span></div><div>어느 페이지에서든 통화 쌍과 거래소를 고르고 관심 목록에 메모로 저장할 수 있습니다.</div>',
+    emptyTabMore2: '그 밖에도 유용한 기능이 많습니다 {smile}',
+    introChartTitle: '차트',
+    introBookTitle: '호가창과 시장 깊이',
+    introExchanges: '거래소',
+    introCurrencies: '통화',
+    introAllCoins: '전체 코인 A–Z',
+    helpIntro: "소개:\n서비스와 각 섹션에 대한 간단한 안내입니다.\n빈 탭이나 새 탭에는 항상 표시됩니다.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: '법적 고지',
     schemaTitle: '데이터 배치도',
@@ -10147,6 +10335,14 @@ const I18N = {
     staleAgoLabel: 'өмнө',
     hourAbbrev: 'ц',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Криптовалютын ханшийг хянахын тулд</span> — энэ {addBtn} товчийг эсвэл дээрх цэсийн мөрөн дэх ижил товчийг дарж шинэ тэмдэглэл үүсгэж нэмнэ үү.</div><div>Энэ тэмдэглэлд та сонгох боломжтой</div><div class="emptyTabLine">{arrow}<span>валютын хос,</span></div><div class="emptyTabLine">{arrow}<span>бирж</span></div><div class="emptyTabLine">{arrow}<span>болон ажиглалтын жагсаалт, таб, энэ тэмдэглэл хавтангаар харагдах газар.</span></div><div class="emptyTabPara emptyTabClosing">Шуурхай эхлэхийн тулд та Senior Crocodilian-ий {appetizerBtn}-г энэ таб дээр шууд байрлуулж болно. (Энэ жагсаалтыг дараа нь өөрчилж эсвэл устгаж болно.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Мөн шууд нээж болно</div><div class="emptyTabLine">{arrow}<span>шинжилгээний хэрэгсэлтэй график {chartBtn},</span></div><div class="emptyTabLine">{arrow}<span>эсвэл захиалгын дэвтэр ба зах зээлийн гүн {bookBtn}&nbsp;.</span></div><div>Аль ч хуудаснаас валютын хос болон биржээ сонгоод, хяналтын жагсаалтад тэмдэглэл болгон хадгалж болно.</div>',
+    emptyTabMore2: 'Мөн өөр олон зүйл бий {smile}',
+    introChartTitle: 'График',
+    introBookTitle: 'Захиалгын дэвтэр ба гүн',
+    introExchanges: 'Бирж',
+    introCurrencies: 'Валют',
+    introAllCoins: 'Бүх койн A–Z',
+    helpIntro: "Танилцуулга:\nҮйлчилгээ болон түүний хэсгүүдийн товч заавар.\nХоосон эсвэл шинэ табд үргэлж харагдана.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Хууль эрх зүйн мэдээлэл',
     schemaTitle: 'Өгөгдлийн байршлын схем',
@@ -10379,6 +10575,14 @@ const I18N = {
     staleAgoLabel: 'há',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Para acompanhar a cotação de uma criptomoeda</span> — toque neste botão {addBtn} ou no mesmo botão da linha do menu acima para criar e adicionar uma nova nota.</div><div>Nesta nota você poderá escolher</div><div class="emptyTabLine">{arrow}<span>um par de moedas,</span></div><div class="emptyTabLine">{arrow}<span>uma exchange</span></div><div class="emptyTabLine">{arrow}<span>e uma lista de observação, um separador, no qual esta nota será exibida como cartão.</span></div><div class="emptyTabPara emptyTabClosing">Para um arranque rápido, pode colocar já neste separador a {appetizerBtn} de Senior Crocodilian. (Depois pode modificar ou apagar esta lista.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Você também pode abrir logo</div><div class="emptyTabLine">{arrow}<span>um gráfico {chartBtn} com ferramentas de análise,</span></div><div class="emptyTabLine">{arrow}<span>ou um livro de ofertas e profundidade {bookBtn}&nbsp;.</span></div><div>Em qualquer uma das duas páginas, você pode escolher um par de moedas e uma exchange e salvá-los como nota em uma lista de acompanhamento.</div>',
+    emptyTabMore2: 'E muito mais {smile}',
+    introChartTitle: 'Gráfico',
+    introBookTitle: 'Livro de ofertas e profundidade',
+    introExchanges: 'Exchanges',
+    introCurrencies: 'Moedas',
+    introAllCoins: 'Todas as moedas A–Z',
+    helpIntro: "Introdução:\nUm breve guia do serviço e das suas seções.\nSempre exibido em uma aba vazia ou nova.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Informações legais',
     schemaTitle: 'Diagrama de disposição dos dados',
@@ -10610,6 +10814,14 @@ const I18N = {
     staleAgoLabel: 'önce',
     hourAbbrev: 's',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Bir kripto para birimi kurunu izlemek için</span> — yeni bir not oluşturup eklemek için bu {addBtn} düğmesine veya üstteki menü satırındaki aynı düğmeye basın.</div><div>Bu notta şunları seçebilirsiniz</div><div class="emptyTabLine">{arrow}<span>bir döviz çifti,</span></div><div class="emptyTabLine">{arrow}<span>bir borsa</span></div><div class="emptyTabLine">{arrow}<span>ve bir izleme listesi, bir sekme, bu notun karo olarak görüneceği yer.</span></div><div class="emptyTabPara emptyTabClosing">Hızlı başlangıç için Senior Crocodilian\'ın {appetizerBtn} listesini bu sekmeye hemen koyabilirsiniz. (Bu liste sonradan değiştirilebilir veya silinebilir.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Doğrudan şunları da açabilirsiniz</div><div class="emptyTabLine">{arrow}<span>analiz araçlarıyla bir grafik {chartBtn},</span></div><div class="emptyTabLine">{arrow}<span>veya emir defteri ve piyasa derinliği {bookBtn}&nbsp;.</span></div><div>Her iki sayfadan da bir döviz paritesi ve bir borsa seçip bunları izleme listesine not olarak kaydedebilirsiniz.</div>',
+    emptyTabMore2: 'Ve çok daha fazlası {smile}',
+    introChartTitle: 'Grafik',
+    introBookTitle: 'Emir defteri ve derinlik',
+    introExchanges: 'Borsalar',
+    introCurrencies: 'Para birimleri',
+    introAllCoins: 'Tüm coinler A–Z',
+    helpIntro: "Giriş:\nHizmet ve bölümleri hakkında kısa bir kılavuz.\nBoş veya yeni sekmede her zaman gösterilir.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Yasal Bilgiler',
     schemaTitle: 'Veri yerleşim şeması',
@@ -10842,6 +11054,14 @@ const I18N = {
     staleAgoLabel: 'тому',
     hourAbbrev: 'г',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Для відстеження курсу криптовалюти</span> — натисніть цю кнопку {addBtn} або таку саму в рядку меню вище, щоб створити й додати нову нотатку.</div><div>У цій нотатці Ви зможете вибрати</div><div class="emptyTabLine">{arrow}<span>валютну пару,</span></div><div class="emptyTabLine">{arrow}<span>біржу</span></div><div class="emptyTabLine">{arrow}<span>і список спостереження, вкладку, на якій ця нотатка відображатиметься на плитці.</span></div><div class="emptyTabPara emptyTabClosing">Для швидкого старту Ви можете одразу помістити на цю вкладку {appetizerBtn} від Старого Крокодильця. (Згодом цей список можна змінити або видалити.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Також можна одразу відкрити</div><div class="emptyTabLine">{arrow}<span>графік {chartBtn} з аналітичними інструментами,</span></div><div class="emptyTabLine">{arrow}<span>або книгу ордерів і глибини ринку {bookBtn}&nbsp;.</span></div><div>На будь-якій із цих сторінок можна обрати валютну пару та біржу й зберегти їх у нотатку списку спостереження.</div>',
+    emptyTabMore2: 'І багато чого іншого {smile}',
+    introChartTitle: 'Графік',
+    introBookTitle: 'Книга ордерів і глибини',
+    introExchanges: 'Біржі',
+    introCurrencies: 'Валюти',
+    introAllCoins: 'Усі монети A–Z',
+    helpIntro: "Передмова:\nКоротка інструкція до сервісу та його розділів.\nЗавжди показується на порожній або новій вкладці.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Правова інформація',
     schemaTitle: 'Схема розміщення даних',
@@ -11073,6 +11293,14 @@ const I18N = {
     staleAgoLabel: 'trước',
     hourAbbrev: 'g',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Để theo dõi tỷ giá tiền mã hóa</span> — nhấn nút {addBtn} này hoặc nút tương tự trên hàng menu phía trên để tạo và thêm ghi chú mới.</div><div>Trong ghi chú này bạn có thể chọn</div><div class="emptyTabLine">{arrow}<span>một cặp tiền tệ,</span></div><div class="emptyTabLine">{arrow}<span>một sàn giao dịch</span></div><div class="emptyTabLine">{arrow}<span>và một danh sách theo dõi, một tab, trên đó ghi chú này sẽ hiển thị dạng ô.</span></div><div class="emptyTabPara emptyTabClosing">Để bắt đầu nhanh, bạn có thể đặt ngay vào tab này {appetizerBtn} của Senior Crocodilian. (Sau đó có thể sửa hoặc xóa danh sách này.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Bạn cũng có thể mở ngay</div><div class="emptyTabLine">{arrow}<span>biểu đồ {chartBtn} cùng các công cụ phân tích,</span></div><div class="emptyTabLine">{arrow}<span>hoặc sổ lệnh và độ sâu thị trường {bookBtn}&nbsp;.</span></div><div>Từ một trong hai trang này, bạn có thể chọn cặp tiền và sàn rồi lưu chúng thành ghi chú trong danh sách theo dõi.</div>',
+    emptyTabMore2: 'Và còn nhiều điều khác nữa {smile}',
+    introChartTitle: 'Biểu đồ',
+    introBookTitle: 'Sổ lệnh và độ sâu',
+    introExchanges: 'Sàn',
+    introCurrencies: 'Tiền tệ',
+    introAllCoins: 'Tất cả coin A–Z',
+    helpIntro: "Giới thiệu:\nHướng dẫn ngắn về dịch vụ và các phần của nó.\nLuôn hiển thị trên tab trống hoặc tab mới.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Pháp lý',
     schemaTitle: 'Sơ đồ bố cục dữ liệu',
@@ -11306,6 +11534,14 @@ const I18N = {
     staleAgoLabel: 'sitten',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Seurataksesi kryptovaluutan kurssia</span> — paina tätä painiketta {addBtn} tai yllä olevan valikkorivin samaa painiketta luodaksesi ja lisätäksesi uuden muistiinpanon.</div><div>Tässä muistiinpanossa voit valita</div><div class="emptyTabLine">{arrow}<span>valuuttaparin,</span></div><div class="emptyTabLine">{arrow}<span>pörssin</span></div><div class="emptyTabLine">{arrow}<span>ja seurantalistan, välilehden, jolla tämä muistiinpano näkyy ruutuna.</span></div><div class="emptyTabPara emptyTabClosing">Nopeaan alkuun voit sijoittaa tälle välilehdelle heti Senior Crocodilianin {appetizerBtn}. (Tätä listaa voi myöhemmin muuttaa tai poistaa.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Voit myös avata heti</div><div class="emptyTabLine">{arrow}<span>kaavion {chartBtn} analyysityökaluineen,</span></div><div class="emptyTabLine">{arrow}<span>tai tilauskirjan ja markkinasyvyyden {bookBtn}&nbsp;.</span></div><div>Kummalta tahansa sivulta voit valita valuuttaparin ja pörssin ja tallentaa ne muistiinpanoksi seurantalistaan.</div>',
+    emptyTabMore2: 'Ja paljon muuta {smile}',
+    introChartTitle: 'Kaavio',
+    introBookTitle: 'Tilauskirja ja markkinasyvyys',
+    introExchanges: 'Pörssit',
+    introCurrencies: 'Valuutat',
+    introAllCoins: 'Kaikki kolikot A–Z',
+    helpIntro: "Johdanto:\nLyhyt opas palveluun ja sen osioihin.\nNäytetään aina tyhjällä tai uudella välilehdellä.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Oikeudelliset tiedot',
     schemaTitle: 'Tietojen rakennekaavio',
@@ -11537,6 +11773,14 @@ const I18N = {
     staleAgoLabel: 'pirms',
     hourAbbrev: 'h',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Lai sekotu kriptovalūtas kursam</span> — nospiediet šo pogu {addBtn} vai tādu pašu augšējā izvēlnes rindā, lai izveidotu un pievienotu jaunu piezīmi.</div><div>Šajā piezīmē varēsiet izvēlēties</div><div class="emptyTabLine">{arrow}<span>valūtu pāri,</span></div><div class="emptyTabLine">{arrow}<span>biržu</span></div><div class="emptyTabLine">{arrow}<span>un novērošanas sarakstu, cilni, kurā šī piezīme tiks rādīta kā flīze.</span></div><div class="emptyTabPara emptyTabClosing">Ātram startam varat uzreiz novietot šajā cilnē Senior Crocodilian {appetizerBtn}. (Vēlāk šo sarakstu var mainīt vai dzēst.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Varat arī uzreiz atvērt</div><div class="emptyTabLine">{arrow}<span>grafiku {chartBtn} ar analīzes rīkiem,</span></div><div class="emptyTabLine">{arrow}<span>vai pasūtījumu grāmatu un tirgus dziļumu {bookBtn}&nbsp;.</span></div><div>Abās lapās var izvēlēties valūtu pāri un biržu un saglabāt tos kā piezīmi vērošanas sarakstā.</div>',
+    emptyTabMore2: 'Un vēl daudz kas cits {smile}',
+    introChartTitle: 'Grafiks',
+    introBookTitle: 'Pasūtījumu grāmata un dziļums',
+    introExchanges: 'Biržas',
+    introCurrencies: 'Valūtas',
+    introAllCoins: 'Visas monētas A–Z',
+    helpIntro: "Ievads:\nĪss pakalpojuma un tā sadaļu ceļvedis.\nVienmēr tiek rādīts tukšā vai jaunā cilnē.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Juridiskā informācija',
     schemaTitle: 'Datu izvietojuma shēma',
@@ -11769,6 +12013,14 @@ const I18N = {
     staleAgoLabel: 'temu',
     hourAbbrev: 'godz.',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Aby śledzić kurs kryptowaluty</span> — naciśnij ten przycisk {addBtn} lub taki sam w górnym wierszu menu, aby utworzyć i dodać nową notatkę.</div><div>W tej notatce możesz wybrać</div><div class="emptyTabLine">{arrow}<span>parę walutową,</span></div><div class="emptyTabLine">{arrow}<span>giełdę</span></div><div class="emptyTabLine">{arrow}<span>oraz listę obserwacji, zakładkę, na której ta notatka będzie wyświetlana jako kafelek.</span></div><div class="emptyTabPara emptyTabClosing">Na szybki start możesz od razu umieścić na tej zakładce {appetizerBtn} od Starszego Krokodyla. (Później tę listę można zmienić lub usunąć.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Możesz też od razu otworzyć</div><div class="emptyTabLine">{arrow}<span>wykres {chartBtn} z narzędziami analitycznymi,</span></div><div class="emptyTabLine">{arrow}<span>albo księgę zleceń i głębokość rynku {bookBtn}&nbsp;.</span></div><div>Na każdej z tych stron możesz wybrać parę walutową i giełdę oraz zapisać je jako notatkę na liście obserwowanych.</div>',
+    emptyTabMore2: 'I wiele więcej {smile}',
+    introChartTitle: 'Wykres',
+    introBookTitle: 'Księga zleceń i głębokość',
+    introExchanges: 'Giełdy',
+    introCurrencies: 'Waluty',
+    introAllCoins: 'Wszystkie monety A–Z',
+    helpIntro: "Wstęp:\nKrótki przewodnik po serwisie i jego sekcjach.\nZawsze wyświetlany na pustej lub nowej karcie.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Informacje prawne',
     schemaTitle: 'Schemat rozmieszczenia danych',
@@ -12000,6 +12252,14 @@ const I18N = {
     staleAgoLabel: 'zilizopita',
     hourAbbrev: 'saa',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Ili kufuatilia kiwango cha sarafu ya kripto</span> — bonyeza kitufe hiki {addBtn} au kitufe kama hicho kwenye safu ya menyu hapo juu ili kuunda na kuongeza kumbukumbu mpya.</div><div>Katika kumbukumbu hii utaweza kuchagua</div><div class="emptyTabLine">{arrow}<span>jozi ya sarafu,</span></div><div class="emptyTabLine">{arrow}<span>soko</span></div><div class="emptyTabLine">{arrow}<span>na orodha ya ufuatiliaji, kichupo, ambacho kumbukumbu hii itaonekana kama kigae.</span></div><div class="emptyTabPara emptyTabClosing">Kwa kuanza haraka unaweza kuweka mara moja kwenye kichupo hiki {appetizerBtn} ya Senior Crocodilian. (Baadaye orodha hii inaweza kubadilishwa au kufutwa.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Unaweza pia kufungua moja kwa moja</div><div class="emptyTabLine">{arrow}<span>chati {chartBtn} yenye zana za uchambuzi,</span></div><div class="emptyTabLine">{arrow}<span>au kitabu cha oda na kina cha soko {bookBtn}&nbsp;.</span></div><div>Kutoka ukurasa wowote kati ya hizi mbili unaweza kuchagua jozi ya sarafu na soko na kuzihifadhi kama dokezo kwenye orodha ya ufuatiliaji.</div>',
+    emptyTabMore2: 'Na mengi zaidi {smile}',
+    introChartTitle: 'Chati',
+    introBookTitle: 'Kitabu cha oda na kina',
+    introExchanges: 'Masoko',
+    introCurrencies: 'Sarafu',
+    introAllCoins: 'Sarafu zote A–Z',
+    helpIntro: "Utangulizi:\nMwongozo mfupi wa huduma na sehemu zake.\nHuonyeshwa kila wakati kwenye kichupo tupu au kipya.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Taarifa za Kisheria',
     schemaTitle: 'Mchoro wa mpangilio wa data',
@@ -12232,6 +12492,14 @@ const I18N = {
     staleAgoLabel: 'ที่แล้ว',
     hourAbbrev: 'ชม.',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">เพื่อติดตามอัตราแลกเปลี่ยนคริปโต</span> — กดปุ่ม {addBtn} นี้ หรือปุ่มเดียวกันในแถวเมนูด้านบน เพื่อสร้างและเพิ่มบันทึกใหม่</div><div>ในบันทึกนี้คุณสามารถเลือก</div><div class="emptyTabLine">{arrow}<span>คู่สกุลเงิน,</span></div><div class="emptyTabLine">{arrow}<span>ตลาดซื้อขาย</span></div><div class="emptyTabLine">{arrow}<span>และรายการเฝ้าดู, แท็บ, ที่บันทึกนี้จะแสดงเป็นแผ่นการ์ด</span></div><div class="emptyTabPara emptyTabClosing">เพื่อเริ่มอย่างรวดเร็ว คุณสามารถวาง{appetizerBtn}ของ Senior Crocodilian ลงในแท็บนี้ได้ทันที (ภายหลังสามารถแก้ไขหรือลบรายการนี้ได้)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">คุณยังเปิดได้ทันที</div><div class="emptyTabLine">{arrow}<span>แผนภูมิ {chartBtn} พร้อมเครื่องมือวิเคราะห์</span></div><div class="emptyTabLine">{arrow}<span>หรือสมุดคำสั่งและความลึกของตลาด {bookBtn}</span></div><div>จากหน้าใดหน้าหนึ่งนี้ คุณสามารถเลือกคู่สกุลเงินและตลาดซื้อขาย แล้วบันทึกเป็นบันทึกย่อลงในรายการเฝ้าดูได้</div>',
+    emptyTabMore2: 'และยังมีอีกมากมาย {smile}',
+    introChartTitle: 'แผนภูมิ',
+    introBookTitle: 'สมุดคำสั่งและความลึก',
+    introExchanges: 'ตลาดซื้อขาย',
+    introCurrencies: 'สกุลเงิน',
+    introAllCoins: 'เหรียญทั้งหมด A–Z',
+    helpIntro: "บทนำ:\nคู่มือสั้น ๆ เกี่ยวกับบริการและส่วนต่าง ๆ ของบริการ\nแสดงเสมอบนแท็บว่างหรือแท็บใหม่",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'ข้อมูลทางกฎหมาย',
     schemaTitle: 'ผังการจัดวางข้อมูล',
@@ -12463,6 +12731,14 @@ const I18N = {
     staleAgoLabel: 'da suka wuce',
     hourAbbrev: 'awa',
     emptyTab: '<div class="emptyTabPara"><span class="emptyTabLeadPhrase">Don bin diddigin farashin kudin crypto</span> — danna wannan maɓallin {addBtn} ko makamancinsa a jeren menu na sama don ƙirƙirawa da ƙara sabon rubutu.</div><div>A cikin wannan rubutu za ka iya zaɓar</div><div class="emptyTabLine">{arrow}<span>ma’anar kuɗi biyu,</span></div><div class="emptyTabLine">{arrow}<span>musayar</span></div><div class="emptyTabLine">{arrow}<span>da jerin sa ido, shafi, wanda wannan rubutu zai bayyana a matsayin fale.</span></div><div class="emptyTabPara emptyTabClosing">Don farawa da sauri za ka iya sanya nan take a wannan shafin {appetizerBtn} na Senior Crocodilian. (Daga baya za a iya gyara ko goge wannan jerin.)</div>',
+    emptyTabMore: '<div class="emptyTabPara emptyTabClosing">Hakanan za ku iya buɗe nan take</div><div class="emptyTabLine">{arrow}<span>jadawali {chartBtn} mai kayan aikin nazari,</span></div><div class="emptyTabLine">{arrow}<span>ko littafin oda da zurfin kasuwa {bookBtn}&nbsp;.</span></div><div>Daga ko wane shafi cikin waɗannan, za ka iya zaɓar biyu na kuɗi da musaya ka adana su a matsayin bayani a cikin jerin sa-ido.</div>',
+    emptyTabMore2: 'Da ƙari da yawa {smile}',
+    introChartTitle: 'Jadawali',
+    introBookTitle: 'Littafin oda da zurfi',
+    introExchanges: 'Musaya',
+    introCurrencies: 'Kuɗaɗe',
+    introAllCoins: 'Duk kuɗaɗen A–Z',
+    helpIntro: "Gabatarwa:\nGajeren jagora game da sabis ɗin da sassansa.\nKoyaushe ana nuna shi a kan shafin da ba komai ko sabon shafi.",
     // Welcome / Data layout / Legal / slogans (added 2026-10-02)
     legalTitle: 'Bayanin Doka',
     schemaTitle: 'Zanen tsarin bayanai',
@@ -14614,6 +14890,198 @@ function wasJustDragged() {
   return Date.now() - justDraggedAt < 300;
 }
 
+// ---- Intro of an empty tab: links to the chart, the order book, the exchange hubs and the coin hubs ----------------------------
+// Everything is a real <a href> (crawlable, works without JS); JS only opens the page with window.open (the new tab keeps its opener,
+// so its "home" button closes it instead of making a second copy of the app: the same mechanism as for the tiles), shows/hides the lists
+// and filters the coins. Lists: exchanges = 12 static links; currencies = the coin hubs of MQ_COINS/MQ_HUBS (the same lists as the footer
+// marquee, regenerated from the server: `node seo-machine.js marquee`), filtered from the 2nd typed character.
+let introOpen = '';   // '' | 'ex' | 'coin': which list is open
+function introPrefix() {
+  try { const L = MQ_I18N[currentLang] ? currentLang : 'en'; return L === 'en' ? '' : '/' + L; } catch (e) { return ''; }
+}
+function introAllHref() {                      // the all-coins index: the language of the page, English where it has no texts
+  return introPrefix() + '/crypto-prices-all.html';
+}
+function introMoreHtml(arrowHtml) {
+  const p = introPrefix();
+  const ex = ALL_EXCHANGES.map((k) => `<a role="menuitem" href="${p}/${k}-crypto-prices.html" target="_blank">${escapeHtml(EXCHANGE_LABELS[k] || k)}</a>`).join('');
+  const ic = (href, svg, title) => `<a class="introIconBtn" href="${href}" target="_blank" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">${svg}</a>`;
+  const more = t('emptyTabMore').split('{arrow}').join(arrowHtml)
+    .replace('{chartBtn}', ic('/chart.html', ZONE_SVG_CHART, t('introChartTitle')))
+    .replace('{bookBtn}', ic('/book.html', ZONE_SVG_BOOK, t('introBookTitle')));
+  return more
+    + `<div>${t('emptyTabMore2').replace('{smile}', HELP_SMILEY)}</div>`
+    + `<div class="introRow">`
+    + `<span class="introMenuWrap"><button type="button" id="introExBtn" class="addToggleBtn introMenuBtn" aria-haspopup="true" aria-expanded="false">${escapeHtml(t('introExchanges'))}<span class="introCaret" aria-hidden="true">&#9662;</span></button>`
+    + `<div id="introExMenu" class="headerDropdownMenu introMenu introMenuEx" role="menu">${ex}</div></span>`
+    + `<span class="introMenuWrap"><span class="introField"><input id="introCoinInput" type="text" placeholder="${escapeHtml(t('introCurrencies'))}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="${escapeHtml(t('introCurrencies'))}">`
+    + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`
+    + `<div id="introCoinMenu" class="headerDropdownMenu introMenu" role="menu"></div></span>`
+    + `</div>`;
+}
+function introClose() {
+  introOpen = '';
+  const b = document.getElementById('introExBtn'); const m1 = document.getElementById('introExMenu'); const m2 = document.getElementById('introCoinMenu');
+  if (b) { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); }
+  if (m1) m1.classList.remove('open');
+  if (m2) { m2.classList.remove('open'); m2.innerHTML = ''; }
+  const inp = document.getElementById('introCoinInput'); if (inp) inp.value = '';
+  const ae = document.activeElement; if (ae && ae !== document.body && ae.closest && ae.closest('.introRow') && ae.blur) ae.blur();
+}
+// A page of the site in a new tab (the opener stays: the tab can close itself with its "home" button); a refused pop-up opens it here.
+function introOpenHref(href) {
+  let w = null;
+  try { w = window.open(href, '_blank'); } catch (_) { w = null; }
+  if (!w) location.href = href;
+}
+// Coins matching the typed text, at most 12: first the coin hubs (symbol or name prefix in the page language, or an old name of a renamed coin),
+// then the other coins of the index (introIndexMatches).
+function introCoinMatches(text) {
+  const q = String(text || '').trim();
+  if (q.length < 2) return [];
+  const Q = q.toUpperCase(); const ql = q.toLowerCase(); const out = [];
+  try {
+    const L = MQ_I18N[currentLang] ? currentLang : 'en'; const names = MQ_I18N[L].n; const p = introPrefix();
+    for (let k = 0; k < MQ_COINS.length && out.length < 12; k++) {
+      const sym = MQ_COINS[k].toUpperCase(); const nm = names[k] || sym;
+      let ok = sym.indexOf(Q) === 0 || nm.toLowerCase().indexOf(ql) === 0 || MQ_HUBS[k].indexOf(ql) === 0;
+      if (!ok && typeof oldNameOf === 'function') { try { ok = !!oldNameOf(sym, Q); } catch (e) { ok = false; } }
+      if (ok) out.push({ href: p + '/' + MQ_HUBS[k] + '-price.html', text: nm === sym ? sym : nm + ' (' + sym + ')' });
+    }
+    const more = introIndexMatches(q, 12 - out.length); for (let m = 0; m < more.length; m++) out.push(more[m]);
+  } catch (e) { /* the lists are not there: only the "all coins" link remains */ }
+  return out;
+}
+// All coins of the site index: {r: [[from, to], …] page ranges, c: [[SYMBOL, full name?], …]} (about 100 KB). Loaded like the pages of the
+// chart on a bad link (the same "through the Cheburnet" technique): in parts of ~15 KB through /api/cpage?u=/crypto-coins.json&i=N (one short
+// request per part, 2 at a time so the prices of the tiles are not starved), each part up to 3 tries: the current route, the OTHER route
+// (api. <-> www.), the current one again (8 s / 12 s timeouts). All parts must carry one version ("N|version" line), otherwise a new pass
+// (at most 2 more). It starts on the first tap into the field; until it is complete (or if it never is) only the coin hubs are found,
+// and a failed load is tried again not sooner than 60 s later.
+let introAllCoins = null; let introAllLoading = false; let introAllFailAt = 0;
+function introPartHead(t) {                     // "N|version\n…" → { n, ver, len } or null
+  const k = typeof t === 'string' ? t.indexOf('\n') : -1;
+  if (k < 3 || k > 40) return null;
+  const a = t.slice(0, k).split('|'); const n = parseInt(a[0], 10);
+  return n > 0 && n <= 200 && a[1] ? { n: n, ver: a[1], len: k + 1 } : null;
+}
+function introGetPart(i, cb) {                  // cb(text) or cb(null) after 3 failed tries
+  let tries = 0;
+  (function attempt() {
+    const base = (tries === 1 && apiRouteSwitchable) ? (apiRouteAlt ? SERVER : API_ALT) : apiBase();
+    tries++;
+    let done = false;
+    function fail() { if (done) return; done = true; if (tries < 3) setTimeout(attempt, 400); else cb(null); }
+    try {
+      const x = new XMLHttpRequest();
+      x.open('GET', base + '/api/cpage?u=/crypto-coins.json&i=' + i, true);
+      x.timeout = tries === 1 ? 8000 : 12000;
+      x.onload = function () { if (done) return; if (x.status === 200) { done = true; cb(x.responseText); } else fail(); };
+      x.onerror = fail; x.ontimeout = fail;
+      x.send();
+    } catch (e) { fail(); }
+  })();
+}
+function introLoadCoins() {
+  if (introAllCoins || introAllLoading || Date.now() - introAllFailAt < 60000) return;
+  introAllLoading = true;
+  let restarts = 0;
+  function giveUp() { introAllLoading = false; introAllFailAt = Date.now(); }
+  (function pass() {
+    introGetPart(0, function (t0) {
+      const h = introPartHead(t0);
+      if (!h) { giveUp(); return; }
+      const parts = []; parts[0] = t0.slice(h.len);
+      let have = 1; let next = 1; let active = 0; let bad = false;
+      function finish() {
+        let j = null;
+        try { j = JSON.parse(parts.join('')); } catch (e) { j = null; }
+        if (j && Array.isArray(j.c) && Array.isArray(j.r)) { introAllCoins = j; introAllLoading = false; if (introOpen === 'coin') introRenderCoins(); } else giveUp();
+      }
+      function pump() {
+        while (!bad && active < 2 && next < h.n) {
+          (function (i) {
+            active++;
+            introGetPart(i, function (tx) {
+              active--;
+              const g = introPartHead(tx);
+              if (bad) return;
+              if (!g || g.n !== h.n || g.ver !== h.ver) { bad = true; if (g && restarts++ < 2) pass(); else giveUp(); return; }
+              parts[i] = tx.slice(g.len); have++;
+              if (have === h.n) finish(); else pump();
+            });
+          })(next++);
+        }
+      }
+      if (h.n === 1) finish(); else pump();
+    });
+  })();
+}
+// Coins of the index (not hubs) matching the typed text: a symbol starts with it, the full name starts with it, or a word of the name does
+// ("inu" finds Shiba Inu); at most `room` of them, in this order; the link leads to the row of the coin in the index page of its range.
+function introIndexMatches(q, room) {
+  const out = []; const j = introAllCoins;
+  if (!j || room <= 0) return out;
+  const Q = q.toUpperCase(); const ql = q.toLowerCase(); const hub = {};
+  for (let k = 0; k < MQ_COINS.length; k++) hub[MQ_COINS[k].toUpperCase()] = 1;
+  const rk = [[], [], []];
+  for (let i = 0; i < j.c.length; i++) {
+    const sym = j.c[i][0]; if (hub[sym]) continue;
+    const nl = (j.c[i][1] || '').toLowerCase();
+    if (sym.indexOf(Q) === 0) rk[0].push(i);
+    else if (nl && nl.indexOf(ql) === 0) rk[1].push(i);
+    else if (nl && (' ' + nl).indexOf(' ' + ql) >= 0) rk[2].push(i);
+  }
+  rk[0].sort(function (x, y) { return j.c[x][0].length - j.c[y][0].length || x - y; });
+  const p = introPrefix();
+  for (let g = 0; g < 3 && out.length < room; g++) {
+    for (let n = 0; n < rk[g].length && out.length < room; n++) {
+      const c = j.c[rk[g][n]]; const key = c[0].toLowerCase().slice(0, 2); let file = '';
+      for (let m = 0; m < j.r.length; m++) if (key >= j.r[m][0] && key <= j.r[m][1]) { file = 'crypto-prices-' + j.r[m][0] + '-' + j.r[m][1] + '.html'; break; }
+      if (file) out.push({ href: p + '/' + file + '#' + c[0].toLowerCase(), text: c[1] ? c[1] + ' (' + c[0] + ')' : c[0] });
+    }
+  }
+  return out;
+}
+function introRenderCoins() {
+  const inp = document.getElementById('introCoinInput'); const menu = document.getElementById('introCoinMenu');
+  if (!inp || !menu) return;
+  introLoadCoins();
+  const list = introCoinMatches(inp.value);
+  menu.innerHTML = list.map((c) => `<a role="menuitem" href="${escapeHtml(c.href)}" target="_blank">${escapeHtml(c.text)}</a>`).join('')
+    + `<a role="menuitem" href="${introAllHref()}" target="_blank">${escapeHtml(t('introAllCoins'))}</a>`;
+  menu.classList.add('open'); introOpen = 'coin';
+  const b = document.getElementById('introExBtn'); const m1 = document.getElementById('introExMenu');
+  if (b) { b.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); } if (m1) m1.classList.remove('open');
+}
+function wireIntro(container) {
+  introOpen = '';
+  const btn = container.querySelector('#introExBtn'); const m1 = container.querySelector('#introExMenu');
+  const inp = container.querySelector('#introCoinInput'); const m2 = container.querySelector('#introCoinMenu');
+  if (btn && m1) btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (introOpen === 'ex') { introClose(); return; }
+    introClose();
+    introOpen = 'ex'; btn.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); m1.classList.add('open');
+  });
+  if (inp) {
+    inp.addEventListener('input', introRenderCoins);
+    inp.addEventListener('focus', introRenderCoins);   // already on the tap: the list (at least "All coins") opens, the exchange list closes
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { const a = m2 && m2.querySelector('a'); if (a) { e.preventDefault(); const h = a.getAttribute('href'); introClose(); introOpenHref(h); } }
+    });
+  }
+  // links: a plain click opens the page by window.open (keeps the opener); a click with a modifier / middle button stays the browser's own
+  container.querySelectorAll('a.introIconBtn, #introExMenu a, #introCoinMenu').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const a = e.target.closest && e.target.closest('a[href]');
+      if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const h = a.getAttribute('href'); introClose(); introOpenHref(h);
+    });
+  });
+}
+
 // Single tap/click on the LEFT half of a tile opens the big chart (chart.html) of that pair in a new tab. The left half
 // (name, price) was chosen so a tap is never confused with the right-hand mini chart (period switch) / pencil / pin.
 // Deferred a short moment (like the mini chart's period switch) so a mouse double-click can still select the tile
@@ -15304,7 +15772,7 @@ function helpHitFor(target) {
   const simple = [
     ['#addPairToggle', 'helpAdd'], ['#appLogo', 'helpLogo'], ['#langToggleBtn', 'helpLang'],
     ['#settingsBtn', 'helpSettings'], ['#hamburgerBtn', 'helpHamburger'], ['#refreshBtn', 'helpRefresh'],
-    ['#servicesBtn', 'helpServices'], ['.tabAddBtn', 'helpTabAdd']
+    ['#servicesBtn', 'helpServices'], ['.tabAddBtn', 'helpTabAdd'], ['.empty', 'helpIntro']
   ];
   for (let i = 0; i < simple.length; i++) {
     const hit = target.closest(simple[i][0]);
@@ -15516,6 +15984,7 @@ document.addEventListener('keydown', (e) => {
       e.stopPropagation();
       return;
     }
+    if (introOpen) { introClose(); e.preventDefault(); e.stopPropagation(); return; }   // the intro list closes first, the focus leaves
     // Prefer Cancel when visible; else OK on simple barrier dialogs.
     const dismissBtn = findVisibleModalCancelButton() || findVisibleModalOkButton();
     if (dismissBtn) {
@@ -16046,7 +16515,7 @@ async function showTimezoneDialog() {
 const IE_SECTIONS = [
   { id: 'watch', label: 'Watchlists & notes', short: 'Watchlists', c: '#7fd9a5', bd: '#4a9d6e', bg: '#1e2620', keys: ['watchlist', 'watchlistTabs', 'activeTabId', 'nextPairNameNum', 'nextTabNameNum'], json: ['watchlist', 'watchlistTabs'] },
   { id: 'marks', label: 'Markup', short: 'Markup', c: '#4a9eff', bd: '#2f6db5', bg: '#1a2230', prefixes: ['chartObj:', 'chartInd:', 'bookDepthProbe:'], merge: true },
-  { id: 'settings', label: 'Settings', short: 'Settings', c: '#e5ce73', bd: '#8c7f43', bg: '#25241f', keys: ['pmType', 'pmUp', 'pmDown', 'pmMm', 'chartTf', 'chartLog', 'chartInv', 'lang', 'delimDecimal', 'delimThousands', 'delimCustom', 'tzOff', 'miniPin', 'miniPer', 'miniCyc'] }
+  { id: 'settings', label: 'Settings', short: 'Settings', c: '#e5ce73', bd: '#8c7f43', bg: '#25241f', keys: ['pmType', 'pmUp', 'pmDown', 'pmMm', 'pmVol', 'chartTf', 'chartLog', 'chartInv', 'lang', 'delimDecimal', 'delimThousands', 'delimCustom', 'tzOff', 'miniPin', 'miniPer', 'miniCyc'] }
 ];
 const IE_MARK_RE = /^(chartObj|chartInd|bookDepthProbe):[a-z0-9_-]{1,30}:[A-Za-z0-9._-]{1,30}:[A-Za-z0-9._-]{1,30}$/;
 const IE_SCALAR_RE = /^[\w#.:+-]{0,64}$/;
@@ -16305,20 +16774,20 @@ async function showImportExportDialog() {
 }
 
 // ----- Price marker dialog (gear menu): chart type and colours of the big chart (chart.html) -----
-// Settings live in localStorage (pmType / pmUp / pmDown / pmMm; absent = default) and are read by chart.html. Title, menu item and buttons stay English.
+// Settings live in localStorage (pmType / pmUp / pmDown / pmMm / pmVol; absent = default) and are read by chart.html. Title, menu item and buttons stay English.
 const PM_TYPES = [['bars', 'Bars'], ['candles', 'Candles'], ['hollow', 'Hollow candles'], ['volcandles', 'Volume candles'], ['line', 'Line'], ['linemark', 'Line with markers'],
   ['step', 'Step line'], ['area', 'Area'], ['hlcarea', 'HLC area'], ['baseline', 'Baseline'], ['columns', 'Columns'], ['highlow', 'High-low'], ['ha', 'Heikin Ashi'],
   ['hlcbars', 'HLC bars'], ['renko', 'Renko'], ['linebreak', 'Line break'], ['kagi', 'Kagi'], ['range', 'Range'], ['pnf', 'Point & figure']];
-const PM_DEF = { type: 'candles', up: '#26a65b', down: '#ff4a33', mm: '#dddddd' };
+const PM_DEF = { type: 'candles', up: '#26a65b', down: '#ff4a33', mm: '#dddddd', vol: '#9ed4ff' };
 const PM_HEX = /^#[0-9a-fA-F]{6}$/;
 function pmRead() {
-  let t = null, u = null, d = null;
-  try { t = localStorage.getItem('pmType'); u = localStorage.getItem('pmUp'); d = localStorage.getItem('pmDown'); m = localStorage.getItem('pmMm'); } catch (_) { /* storage blocked */ }
-  return { type: PM_TYPES.some((x) => x[0] === t) ? t : PM_DEF.type, up: PM_HEX.test(u || '') ? u.toLowerCase() : PM_DEF.up, down: PM_HEX.test(d || '') ? d.toLowerCase() : PM_DEF.down, mm: PM_HEX.test(m || '') ? m.toLowerCase() : PM_DEF.mm };
+  let t = null, u = null, d = null, m = null, v = null;
+  try { t = localStorage.getItem('pmType'); u = localStorage.getItem('pmUp'); d = localStorage.getItem('pmDown'); m = localStorage.getItem('pmMm'); v = localStorage.getItem('pmVol'); } catch (_) { /* storage blocked */ }
+  return { type: PM_TYPES.some((x) => x[0] === t) ? t : PM_DEF.type, up: PM_HEX.test(u || '') ? u.toLowerCase() : PM_DEF.up, down: PM_HEX.test(d || '') ? d.toLowerCase() : PM_DEF.down, mm: PM_HEX.test(m || '') ? m.toLowerCase() : PM_DEF.mm, vol: PM_HEX.test(v || '') ? v.toLowerCase() : PM_DEF.vol };
 }
-// Growth/fall colours of the tiles (price, %, pair): CSS variables --pmUp/--pmDown from the same settings as the chart and the book.
+// Growth/fall colours of the tiles (price, %, pair) and the volume colour: CSS variables --pmUp/--pmDown/--pmVol from the same settings as the chart and the book.
 function pmApplyVars() {
-  try { const c = pmRead(); const st = document.documentElement.style; st.setProperty('--pmUp', c.up); st.setProperty('--pmDown', c.down); } catch (_) { /* old engine: the CSS fallbacks stay */ }
+  try { const c = pmRead(); const st = document.documentElement.style; st.setProperty('--pmUp', c.up); st.setProperty('--pmDown', c.down); st.setProperty('--pmVol', c.vol); } catch (_) { /* old engine: the CSS fallbacks stay */ }
 }
 pmApplyVars();
 // A few sample candles drawn in the chosen type and colours (inline SVG, no canvas).
@@ -16398,8 +16867,8 @@ function pmSvg(type, up, dn) {
 }
 async function showPriceMarkerDialog() {
   const cur = pmRead();
-  let type = cur.type, up = cur.up, dn = cur.down, mm = cur.mm;
-  const isDefaultChoice = () => type === PM_DEF.type && up === PM_DEF.up && dn === PM_DEF.down && mm === PM_DEF.mm;
+  let type = cur.type, up = cur.up, dn = cur.down, mm = cur.mm, vl = cur.vol;
+  const isDefaultChoice = () => type === PM_DEF.type && up === PM_DEF.up && dn === PM_DEF.down && mm === PM_DEF.mm && vl === PM_DEF.vol;
   let root = null;
   const optsHtml = PM_TYPES.map((x) => '<button type="button" class="searchResultBtn delimOptionBtn" data-k="' + x[0] + '">' + escapeHtml(x[1]) + '</button>').join('');
   const colorRow = (id, label) => '<div class="delimLabel">' + escapeHtml(label) + '</div><div class="pmColorRow">'
@@ -16420,13 +16889,13 @@ async function showPriceMarkerDialog() {
     const hx = pk.h / 360 * w2; c.fillStyle = '#000'; c.fillRect(hx - 3, 0, 6, h2); c.fillStyle = '#fff'; c.fillRect(hx - 2, 0, 4, h2);
   }
   function pkApply() {
-    const hex = hexOf(pk.h, pk.s, pk.v); const id = pk.id; if (id === 'up') up = hex; else if (id === 'mm') mm = hex; else dn = hex;
+    const hex = hexOf(pk.h, pk.s, pk.v); const id = pk.id; if (id === 'up') up = hex; else if (id === 'mm') mm = hex; else if (id === 'vol') vl = hex; else dn = hex;
     const inp = root.querySelector('#pmH_' + id); inp.value = hex; inp.classList.remove('bad'); setSw(id, hex); sync(id); pkDraw();
   }
   function pkClose() { if (!pk) return; const b = root.querySelector('#pmP_' + pk.id); b.style.display = 'none'; root.querySelector('#pmC_' + pk.id).classList.remove('open'); pk = null; }
   function pkOpen(id) {
     const wasId = pk && pk.id; pkClose(); if (wasId === id) return;
-    const hex = id === 'up' ? up : id === 'mm' ? mm : dn; const o = hsvOf(hex); pk = { id: id, h: o.h, s: o.s, v: o.v };
+    const hex = id === 'up' ? up : id === 'mm' ? mm : id === 'vol' ? vl : dn; const o = hsvOf(hex); pk = { id: id, h: o.h, s: o.s, v: o.v };
     const box = root.querySelector('#pmP_' + id); box.style.display = 'block'; root.querySelector('#pmC_' + id).classList.add('open'); pkDraw();
     const cs = box.querySelectorAll('canvas');
     for (let k = 0; k < 2; k++) (function (cv, hue) {
@@ -16453,6 +16922,7 @@ async function showPriceMarkerDialog() {
     if (fromInput !== 'up') { setSw('up', up); root.querySelector('#pmH_up').value = up; root.querySelector('#pmH_up').classList.remove('bad'); }
     if (fromInput !== 'down') { setSw('down', dn); root.querySelector('#pmH_down').value = dn; root.querySelector('#pmH_down').classList.remove('bad'); }
     if (fromInput !== 'mm') { setSw('mm', mm); root.querySelector('#pmH_mm').value = mm; root.querySelector('#pmH_mm').classList.remove('bad'); }
+    if (fromInput !== 'vol') { setSw('vol', vl); root.querySelector('#pmH_vol').value = vl; root.querySelector('#pmH_vol').classList.remove('bad'); }
     const defBtn = document.getElementById('nameModalDefaultBtn');
     defBtn.classList.toggle('pressed', isDefaultChoice());
     defBtn.setAttribute('aria-pressed', isDefaultChoice() ? 'true' : 'false');
@@ -16467,14 +16937,14 @@ async function showPriceMarkerDialog() {
     const which = id.slice(4); const v = e.target.value.trim();
     const hex = (v.charAt(0) === '#' ? v : '#' + v).toLowerCase();
     if (!PM_HEX.test(hex)) { if (id.indexOf('pmH_') === 0) e.target.classList.add('bad'); return; }
-    if (which === 'up') up = hex; else if (which === 'mm') mm = hex; else dn = hex;
+    if (which === 'up') up = hex; else if (which === 'mm') mm = hex; else if (which === 'vol') vl = hex; else dn = hex;
     setSw(which, hex); e.target.classList.remove('bad'); sync(which); if (pk && pk.id === which) { const o = hsvOf(hex); pk.h = o.h; pk.s = o.s; pk.v = o.v; pkDraw(); }
   }
   const html = '<div class="pmGrid">'
     + '<div class="delimLabel">' + escapeHtml(t('pmType')) + '<div class="pmPrev" id="pmPrev"></div></div>'
     + '<div class="delimBody pmList">' + optsHtml + '</div>'
     + '<div class="pmHead">' + escapeHtml(t('pmColour')) + '</div>'
-    + colorRow('up', t('pmUp')) + colorRow('down', t('pmDown')) + colorRow('mm', 'Min/Max price') + '</div>';
+    + colorRow('up', t('pmUp')) + colorRow('down', t('pmDown')) + colorRow('mm', 'Min/Max price') + colorRow('vol', 'Volume') + '</div>';
   const choice = await askOk('', {
     title: 'Price marker',
     choice: true,
@@ -16486,7 +16956,7 @@ async function showPriceMarkerDialog() {
       root = list; list.onclick = onClick; list.oninput = onInput; sync();
       const act = list.querySelector('.delimOptionBtn.active'); if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest' }); } catch (_) { /* old browser */ } }
     },
-    onDefault: function () { type = PM_DEF.type; up = PM_DEF.up; dn = PM_DEF.down; mm = PM_DEF.mm; sync(); }
+    onDefault: function () { type = PM_DEF.type; up = PM_DEF.up; dn = PM_DEF.down; mm = PM_DEF.mm; vl = PM_DEF.vol; sync(); }
   });
   if (root) { root.onclick = null; root.oninput = null; }
   if (choice !== 'add') return;
@@ -16495,6 +16965,7 @@ async function showPriceMarkerDialog() {
     if (up !== PM_DEF.up) localStorage.setItem('pmUp', up); else localStorage.removeItem('pmUp');
     if (dn !== PM_DEF.down) localStorage.setItem('pmDown', dn); else localStorage.removeItem('pmDown');
     if (mm !== PM_DEF.mm) localStorage.setItem('pmMm', mm); else localStorage.removeItem('pmMm');
+    if (vl !== PM_DEF.vol) localStorage.setItem('pmVol', vl); else localStorage.removeItem('pmVol');
   } catch (_) { /* storage blocked: the chart keeps its defaults */ }
   pmApplyVars();
 }
@@ -16907,6 +17378,17 @@ document.addEventListener('click', (e) => {
   // click on the backdrop — handled by the overlay itself (cancel).
   // We do not intercept here.
   if (document.querySelector('.modalOverlay.open')) {
+    return;
+  }
+
+  // Intro lists of an empty tab ("Exchanges" / "Currencies"): a tap anywhere else only closes the list (the element under it does not
+  // act), the same rule as for the header menus below; a tap on a header button is let through.
+  if (introOpen) {
+    if (t.closest('.introMenuWrap')) return;
+    introClose();
+    if (t.closest('#addPairToggle, #langArea, #settingsArea, #hamburgerArea, #servicesArea, #refreshBtn')) return;
+    e.stopPropagation();
+    e.preventDefault();
     return;
   }
 
@@ -19374,7 +19856,8 @@ function render() {
     const emptyTabArrowHtml = '<span class="barrierArrow emptyTabArrow" aria-hidden="true"><svg viewBox="0 0 28 16" aria-hidden="true"><path d="M1.5 5.2h11.2V2.4L26.2 8 12.7 13.6v-2.8H1.5z" fill="none" stroke="#7fd9a5" stroke-width="1.5" stroke-linejoin="round"/></svg></span>';
     // Only {addBtn}: no trailing verb when the label is hidden — the button
     // alone is enough (narrow: "+", wide: "+ Add" via .addToggleLabel CSS).
-    container.innerHTML = `<div class="empty">${t('emptyTab').replace('{addBtn}', emptyTabAddBtnHtml).replace('{appetizerBtn}', emptyTabAppetizerBtnHtml).split('{arrow}').join(emptyTabArrowHtml)}</div>`;
+    container.innerHTML = `<div class="empty">${t('emptyTab').replace('{addBtn}', emptyTabAddBtnHtml).replace('{appetizerBtn}', emptyTabAppetizerBtnHtml).split('{arrow}').join(emptyTabArrowHtml)}${introMoreHtml(emptyTabArrowHtml)}</div>`;
+    wireIntro(container);
     // container.innerHTML above recreates the button node each time,
     // so the listener must be attached here on every render() —
     // the action is the same as the "+Add" button in the header.
@@ -25900,7 +26383,7 @@ function renderInfoPanels() {
         ${legalMarqueeHtml}
         <div class="docFooter docFooterLinks">${legalLinksHtml}</div>
         <div class="infoPanelLegalCopy"><img class="legalCopyLogo" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins" onerror="this.onerror=null;this.src=LEGAL_LOGO_DATA_URI">ExchEngine © 2005–<span id="infoPanelLegalCopyYear"></span>. Released under the MIT License.</div>
-        <div class="infoPanelBld">2026-12-14 20:29</div>
+        <div class="infoPanelBld">2026-12-21 04:23</div>
       </div>
     </div>
   `;
@@ -26094,6 +26577,23 @@ else pickBoot();
     <li><a href="https://www.exchengine.com/chart-trx-usdt-binance.html">TRX/USDT chart on Binance</a></li>
     <li><a href="https://www.exchengine.com/chart-link-usdt-binance.html">LINK/USDT chart on Binance</a></li>
     <li><a href="https://www.exchengine.com/chart-avax-usdt-binance.html">AVAX/USDT chart on Binance</a></li>
+  </ul>
+</nav>
+<!-- Order-book SEO block: the same idea as #moreCharts; book-<coin>-usdt-binance.html are generated by seo-deploy (the same coins). -->
+<nav id="moreBooks" class="srOnly" aria-label="Crypto order books">
+  <h3><a href="book-local.html">Crypto order book and market depth in real time</a></h3>
+  <ul>
+    <li><a href="https://www.exchengine.com/order-books.html">Order books of all coins: spread and depth</a></li>
+    <li><a href="https://www.exchengine.com/book-btc-usdt-binance.html">BTC/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-eth-usdt-binance.html">ETH/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-sol-usdt-binance.html">SOL/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-xrp-usdt-binance.html">XRP/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-bnb-usdt-binance.html">BNB/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-doge-usdt-binance.html">DOGE/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-ada-usdt-binance.html">ADA/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-trx-usdt-binance.html">TRX/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-link-usdt-binance.html">LINK/USDT order book on Binance</a></li>
+    <li><a href="https://www.exchengine.com/book-avax-usdt-binance.html">AVAX/USDT order book on Binance</a></li>
   </ul>
 </nav>
 </body>

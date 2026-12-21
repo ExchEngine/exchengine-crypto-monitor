@@ -3,19 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+<script>
+/* Fresh-page tap guard: taps/clicks in the first 500 ms after the page is first shown are dropped (a repeated tap on the previous page's button must not hit this one). */
+(function () {
+  var W = 500, bu = 1e15, gT = false, gM = false, lt = 0, de = document;
+  function now() { return new Date().getTime(); }
+  function arm() { bu = now() + W; }
+  function sw(e) {
+    var t = e.type, n = now(), b = n < bu, kill = false;
+    if (t === 'touchstart') { gT = b; if (b) { lt = n; kill = true; } }
+    else if (t === 'touchend' || t === 'touchcancel') { if (b || gT) { lt = n; kill = true; } }
+    else if (t === 'mousedown' || t === 'pointerdown') { gM = b || (gT && n - lt < 800); kill = gM; }
+    else { kill = b || gM || (gT && n - lt < 800); if (t === 'click') gM = false; }
+    if (kill) { e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); if (t === 'click' || t === 'mousedown') e.preventDefault(); }
+  }
+  var ev = ['touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'dblclick', 'pointerdown', 'pointerup'];
+  for (var i = 0; i < ev.length; i++) de.addEventListener(ev[i], sw, true);
+  de.addEventListener('DOMContentLoaded', function () {
+    if (window.requestAnimationFrame) window.requestAnimationFrame(arm); else arm();
+    setTimeout(function () { if (bu > 1e14 && !de.hidden) arm(); }, 1500);
+  });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) arm(); });
+})();
+</script>
 <meta name="theme-color" content="#000000">
 <!--SEO-HEAD:BEGIN (the block between these markers is rewritten by gen-chart-pages.js; here it is the generic page)-->
 <title>Crypto Charts Online — Candlesticks, Indicators, Drawing Tools | ExchEngine</title>
-<meta name="description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No sign-up.">
+<meta name="description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No mandatory sign-up.">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ExchEngine">
 <meta property="og:title" content="Crypto Charts Online — Candlesticks, Indicators, Drawing Tools | ExchEngine">
-<meta property="og:description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No sign-up.">
+<meta property="og:description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No mandatory sign-up.">
 <meta property="og:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Crypto Charts Online — Candlesticks, Indicators, Drawing Tools | ExchEngine">
-<meta name="twitter:description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No sign-up.">
+<meta name="twitter:description" content="Free &amp; unlimited online crypto charts and indicators, all types &amp; custom in a JS-like language, import/export, Fibonacci, Elliott, Ichimoku, Keltner, Connors RSI. No mandatory sign-up.">
 <meta name="twitter:image" content="https://www.exchengine.com/ExchEngine_blue.jpg">
 <meta property="og:image:alt" content="ExchEngine logo: a gear with the letter e — live crypto exchange prices and rates, running like clockwork">
 <meta name="twitter:image:alt" content="ExchEngine logo: a gear with the letter e — live crypto exchange prices and rates, running like clockwork">
@@ -156,17 +179,21 @@
   .brow2 { flex-wrap: nowrap; }
   @media (max-width: 399px) { .brow2 .menuBtn { padding: 0 0.35rem; font-size: 0.85rem; } }
   @media (max-width: 300px) { .brow2 { flex-wrap: wrap; } }
-  .brow1 { padding-right: calc(4.8rem + 2 * var(--controlGap)); }
+  .brow1 { padding-right: calc(2.4rem + var(--controlGap)); }
   #btnRefresh, #btnDn { position: absolute; top: 0; display: flex; align-items: center; justify-content: center; }
   #btnRefresh svg, #btnDn svg { stroke-width: 1; }
   #btnRefresh svg { margin-right: 2px; }   /* принудительно на 1 px влево (в центрированной flex-кнопке отступ справа 2px сдвигает значок на 1px) */
   #btnRefresh path, #btnDn path { vector-effect: non-scaling-stroke; }   /* линия ровно 1 px при любом масштабе */
-  #btnRefresh { right: calc(var(--edgeM, 0.4rem) + 2.4rem + var(--controlGap)); }
-  #btnDn { right: calc(var(--edgeM, 0.4rem) + 4.8rem + 2 * var(--controlGap)); }
+  #btnDn { right: var(--edgeM, 0.4rem); }   /* верхняя строка шапки справа: только Импорт/Экспорт */
+  #btnRefresh { right: var(--edgeM, 0.4rem); top: calc(2rem + var(--controlGap)); }   /* строка Разметка/Индикаторы, справа (место прежней кнопки 0-y) */
+  #btnLog, #btnInv { position: absolute; right: var(--edgeM, 0.4rem); z-index: 25; }   /* в области графика: зазор от верха и между кнопками — --controlGap */
+  #btnLog { top: var(--controlGap); }
+  #btnInv { top: calc(2rem + 2 * var(--controlGap)); }
   #back, #book, #btnLog, #btnInv, #btnRefresh, #btnDn, #tfBtn, .menuBtn, #sbar button, .fab { height: 2rem; padding: 0 0.55rem; background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; line-height: 1; cursor: pointer; }
   #back, #book, #btnLog, #btnInv, #btnRefresh, #btnDn { width: 2.4rem; padding: 0; flex-shrink: 0; }
   #book { display: flex; align-items: center; justify-content: center; }
-  #book path { vector-effect: non-scaling-stroke; }
+  #book path, #back path, #btnInv path { vector-effect: non-scaling-stroke; }
+  #btnInv { display: flex; align-items: center; justify-content: center; }
   #tfBtn, .menuBtn { white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { #book:hover, #btnLog:hover, #btnInv:hover, #btnRefresh:hover, #btnDn:hover, #tfBtn:hover, .menuBtn:hover, #sbar button:hover, .fab:hover { border-color: #555; } }
   .mode.on, .open { border-color: #4a9d6e !important; color: #7fd9a5 !important; }
@@ -182,6 +209,7 @@
   .menu { position: relative; display: inline-block; }
   .menuList { display: none; position: absolute; left: 0; top: calc(100% + 0.3rem); z-index: 30; background: #1a1a1e; border: 1px solid #333; border-radius: 8px; padding: 0.35rem; width: max-content; max-width: calc(100vw - 1rem); max-height: calc(100vh - 8rem); overflow-y: auto; flex-direction: column; gap: 0.25rem; }
   .menuList.show { display: flex; outline: 2px solid #4a9d6e; outline-offset: -1px; }
+  #back.go { border-color: #4a9d6e; color: #7fd9a5; background: #1e2620; }
   #bld { position: absolute; left: 3px; bottom: 1px; z-index: 2; font-size: 7px; line-height: 1; color: #3a4048; pointer-events: none; }
   #tfs { position: absolute; right: 0; bottom: 0; z-index: 35; display: flex; align-items: center; justify-content: center; }
   #tfBtn { padding: 0; width: var(--iconW); flex: none; margin: 0 var(--edgeM, 3px) 0 auto; }   /* стандартная ширина кнопки 2.4rem; правый край — на том же расстоянии от края экрана, что у кнопок хедера */
@@ -299,7 +327,7 @@
 
   /* логотип и «Сервисы» — копии из index.html; показываются, когда в строке хедера хватает места (класс hdrWide ставит fitHdr) */
   #appLogo { display: none; height: 2rem; flex-shrink: 0; overflow: visible; user-select: none; -webkit-user-select: none; }
-  .hdrWide #appLogo { display: flex; align-items: flex-start; }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) { .hdrWide #appLogo { display: flex; align-items: flex-start; } }
   #appLogoImgWrap { position: relative; display: block; flex: 0 0 auto; width: 110.74px; height: 32px; margin-top: 2px; }
   #appLogoImg { display: block; width: 110.74px; height: 32px; border: 0; }
   #appLogoSvg { display: none; height: 32px; width: auto; margin-top: 2px; }
@@ -323,7 +351,7 @@
   }
   @media (prefers-reduced-motion: reduce) { .logoFlourishCover.isRewriting, .appLogoFlourish.isRewriting { animation: none; } }
   #svcBox { display: none; flex-shrink: 0; position: relative; }
-  .hdrWide #svcBox { display: block; }
+  @media (orientation: landscape), (hover: hover) and (pointer: fine) { .hdrWide #svcBox { display: block; } }
   #btnSvc { height: 2rem; width: 2.4rem; padding: 0; display: flex; align-items: center; justify-content: center; background: #1a1a1d; border: 1px solid #333; border-radius: 6px; color: #ddd; cursor: pointer; flex-shrink: 0; }
   @media (hover: hover) and (pointer: fine) { #btnSvc:hover { border-color: #555; } }
   #svcList button { flex: 0 0 auto; width: 100%; min-width: 0; height: 2rem; padding: 0 0.7rem; background: #24242a; border: 1px solid #333; border-radius: 6px; color: #ddd; font-size: 0.9rem; text-align: left; white-space: nowrap; }
@@ -334,10 +362,12 @@
   #svcDlg .svL svg { flex: 0 0 auto; }
   #svcDlg .svB { display: flex; justify-content: flex-end; margin-top: 0.8rem; }
   #svcDlg .svB button { width: calc(2 * 2.4rem + 0.4rem); height: 2rem; padding: 0; background: #24242a; border: 1px solid #4a9d6e; border-radius: 6px; color: #7fd9a5; font-size: 0.9rem; cursor: pointer; }
-  #svcBox { position: absolute; top: 0; right: calc(50% + 6rem + 3 * var(--controlGap)); }
-  /* промежуток «ExchEngine → Сервисы» = как «Добавить → ExchEngine» в Индексе: 0.5rem, на широком экране 1.7rem (0.5 + 1.2) */
-  #appLogo { position: absolute; top: 0; right: calc(50% + 8.9rem + 3 * var(--controlGap)); }
-  @media (orientation: landscape), (min-width: 768px) { #appLogo { right: calc(50% + 10.1rem + 3 * var(--controlGap)); } }
+  /* Порядок справа налево: Импорт/Экспорт (край), зазор G, ExchEngine, зазор G, Сервисы. G — как «Добавить → ExchEngine» в Индексе:
+     0.5rem, в альбомной ориентации и от 768 px — 1.7rem (0.5 + 1.2). Ширина логотипа фиксирована (110.74 px). */
+  #bar { --logoGap: 0.5rem; }
+  @media (orientation: landscape), (min-width: 768px) { #bar { --logoGap: 1.7rem; } }
+  #appLogo { position: absolute; top: 0; right: calc(var(--edgeM, 0.4rem) + 2.4rem + var(--logoGap)); }
+  #svcBox { position: absolute; top: 0; right: calc(var(--edgeM, 0.4rem) + 2.4rem + 2 * var(--logoGap) + 110.74px); }
   #svcBox .menuList { left: 0; right: auto; }
   /* Unified thin ash-grey scrollbar (same as in Index): 6 px, desktop and touch.
      Zero specificity (*): any element with its own scrollbar rules keeps them. */
@@ -361,7 +391,7 @@
   <div id="bar">
     <div id="barL">
       <div class="brow brow1">
-        <button id="back" type="button">&#9664;</button><button id="book" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5C6.5 5 9.5 5.5 12 7.2V19.2C9.5 17.7 6.5 17.2 3.5 17.7Z"></path><path d="M20.5 5.5C17.5 5 14.5 5.5 12 7.2V19.2C14.5 17.7 17.5 17.2 20.5 17.7Z"></path><path d="M6 10H9M6 13.5H9M15 10H18M15 13.5H18"></path></svg></button>
+        <button id="back" type="button"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5 12 3.5l9.5 8"/><path d="M5 10v10.5h14V10"/><path d="M10 20.5v-6h4v6"/></svg></button><button id="book" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 5.5C6.5 5 9.5 5.5 12 7.2V19.2C9.5 17.7 6.5 17.2 3.5 17.7Z"></path><path d="M20.5 5.5C17.5 5 14.5 5.5 12 7.2V19.2C14.5 17.7 17.5 17.2 20.5 17.7Z"></path><path d="M6 10H9M6 13.5H9M15 10H18M15 13.5H18"></path></svg></button>
         <h1 id="title">BTC/USDT <small>Binance</small></h1>
       </div>
       <div class="brow brow2">
@@ -427,17 +457,18 @@
         <path id="appLogoFlourish" class="appLogoFlourish" d="M 12,127 C 55,112 260,112.38 385,119.5 L 385,124.5 C 260,119.62 55,126 12,141 Z" fill="#4a9eff" stroke="none" transform="skewX(-10)"/>
       </svg></span><div id="svcBox"><button id="btnSvc" type="button" title="Services"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.2"></rect><rect x="13" y="4" width="7" height="7" rx="1.2"></rect><rect x="4" y="13" width="7" height="7" rx="1.2"></rect><rect x="13" y="13" width="7" height="7" rx="1.2"></rect></svg></button><div id="svcList" class="menuList"><button type="button" id="svcItem">More services soon</button></div></div>
       <button id="btnDn" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.41" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15.5V20h16v-4.5"></path><path d="M8.5 4v11"></path><path d="M6.6 11.7L8.5 15l1.9-3.3"></path><path d="M15.5 15V4"></path><path d="M13.6 7.3L15.5 4l1.9 3.3"></path></svg></button><button id="btnRefresh" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.41" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="translate(-0.6 0.3)"><path d="M20 12a8 8 0 1 1-2.6-5.9"></path><path d="M20 4v5h-5"></path></g></svg></button>
-      <button id="btnLog" class="mode" type="button">log</button>
-      <button id="btnInv" class="mode" type="button">&#8645;</button>
     </div>
   </div>
   <div id="stage">
     <canvas id="cv" role="img" aria-label="Price chart"></canvas>
-    <div id="bld">2026-12-14 20:29</div>
+    <div id="bld">2026-12-21 04:23</div>
     <div id="msg"><div id="msgText"></div><button id="msgRetry" type="button" style="display:none"></button></div>
     <div id="note"></div>
     <button id="btnLatest" class="fab" type="button">&#9654;&#9654;</button>
     <button id="btnLeg" type="button"></button>
+    <!-- log и 0-y: в области графика, справа сверху поверх шкалы цены (цифры шкалы рисуются как обычно, кнопки поверх) -->
+    <button id="btnLog" class="mode" type="button">log</button>
+    <button id="btnInv" class="mode" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="2.5" y="9.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">y</text><text x="2.5" y="21.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">0</text><path d="M16 20V4M13 7l3-3 3 3"/></svg></button>
     <div id="tfs" class="menu"><button id="tfBtn" type="button"></button><div id="tfList" class="menuList"></div></div>
     <div id="sbar"></div>
     <div id="panel"></div>
@@ -446,7 +477,7 @@
 <!--SEO-BODY:BEGIN (rewritten by gen-chart-pages.js; visually hidden text for screen readers and crawlers, same technique as #pageH1 on the main page)-->
 <section id="seoText" class="srOnly" aria-label="About this chart">
 <h2>Free online crypto chart with analysis tools</h2>
-<p>A fast candlestick chart for cryptocurrency pairs from Binance and 11 other exchanges. No sign-up, no download; it works in any modern browser, including Windows 7 and Android 7.</p>
+<p>A fast candlestick chart for cryptocurrency pairs from 12+ exchanges. Free, no mandatory sign-up, no need to install; it works in any modern browser, including Windows 7 and Android 7.</p>
 <h3>Chart types</h3>
 <p>Candles, hollow candles, volume candles, bars, HLC bars, high-low, Heikin Ashi, line, line with markers, step line, area, HLC area, baseline, columns, Renko, line break, Kagi, range bars and point and figure. Growing and falling colours are adjustable.</p>
 <h3>Indicators and oscillators</h3>
@@ -464,7 +495,7 @@
 <h3>Flexible tools, import and export</h3>
 <p>Add as many instruments as you need, in any combination and order, and keep them separately for every pair. Export your markup and indicators to a text or file and import them back on any device.</p>
 <h3>Write your own indicators</h3>
-<p>Create your own indicators and analysis tools in a built-in formula language: parameters, moving averages, conditions, lines, histograms, levels, and panes on the price or under it. Formulas are evaluated safely inside the page, with no sign-up and nothing to install.</p>
+<p>Create your own indicators and analysis tools in a built-in formula language: parameters, moving averages, conditions, lines, histograms, levels, and panes on the price or under it. Formulas are evaluated safely inside the page, with no mandatory sign-up and nothing to install.</p>
 <h3>Interface and logo</h3>
 <p>A light canvas chart with touch, pinch and mouse control that stays fast on old devices, Windows 7 and Android 7 included. The ExchEngine logo, a gear with the letter e, is shown on wide screens.</p>
 <h3>Popular pairs</h3>
@@ -1007,6 +1038,21 @@ var TF = parseInt(lsGet(tfKey()) || (/^[0-9]{1,5}$/.test(QS.tf || '') ? QS.tf : 
 if (!inList(TFS, TF)) TF = 60;
 var DEBUG = QS.debug === '1';
 function T(key) { var d = I18N[LANG]; return (d && d[key]) || I18N.en[key] || key; }
+(function () {                                                   // продление вертикальной линии вверх/вниз
+  var U = { en: ['Extend up', 'Extend down'], ru: ['Продлить вверх', 'Продлить вниз'], zh: ['向上延伸', '向下延伸'], es: ['Extender hacia arriba', 'Extender hacia abajo'], fr: ['Prolonger vers le haut', 'Prolonger vers le bas'], de: ['Nach oben verlängern', 'Nach unten verlängern'],
+    el: ['Επέκταση πάνω', 'Επέκταση κάτω'], id: ['Perpanjang ke atas', 'Perpanjang ke bawah'], it: ['Estendi verso l\'alto', 'Estendi verso il basso'], ja: ['上に延長', '下に延長'], ko: ['위로 연장', '아래로 연장'], mn: ['Дээш сунгах', 'Доош сунгах'],
+    pt: ['Estender para cima', 'Estender para baixo'], tr: ['Yukarı uzat', 'Aşağı uzat'], uk: ['Продовжити вгору', 'Продовжити вниз'], vi: ['Kéo dài lên trên', 'Kéo dài xuống dưới'], fi: ['Jatka ylös', 'Jatka alas'],
+    lv: ['Pagarināt uz augšu', 'Pagarināt uz leju'], pl: ['Przedłuż w górę', 'Przedłuż w dół'], sw: ['Ongeza juu', 'Ongeza chini'], th: ['ต่อขึ้นไปด้านบน', 'ต่อลงไปด้านล่าง'], ha: ['Tsawaita sama', 'Tsawaita ƙasa'] };
+  for (var k in U) if (I18N[k]) { I18N[k].extU = U[k][0]; I18N[k].extD = U[k][1]; }
+})();
+(function () {                                                   // подсказка расстановки линии/волн: нажать и тянуть
+  var D = { en: 'press and drag', ru: 'нажмите и тяните', zh: '按住并拖动', es: 'mantenga y arrastre', fr: 'appuyez et glissez', de: 'drücken und ziehen', el: 'πατήστε και σύρετε', id: 'tekan dan seret', it: 'premi e trascina', ja: '押したままドラッグ', ko: '누른 채 드래그', mn: 'дараад чирнэ үү', pt: 'pressione e arraste', tr: 'basılı tutup sürükleyin', uk: 'натисніть і тягніть', vi: 'nhấn và kéo', fi: 'paina ja vedä', lv: 'nospiediet un velciet', pl: 'naciśnij i przeciągnij', sw: 'bonyeza na buruta', th: 'กดค้างแล้วลาก', ha: 'danna ka ja' };
+  for (var k in D) if (I18N[k]) I18N[k].dragchart = D[k];
+})();
+(function () {                                                   // кнопка в нижней панели выбранной разметки
+  var E = { en: 'Edit', ru: 'Изменить', zh: '编辑', es: 'Editar', fr: 'Modifier', de: 'Bearbeiten', el: 'Επεξεργασία', id: 'Ubah', it: 'Modifica', ja: '編集', ko: '편집', mn: 'Засах', pt: 'Editar', tr: 'Düzenle', uk: 'Змінити', vi: 'Sửa', fi: 'Muokkaa', lv: 'Rediģēt', pl: 'Edytuj', sw: 'Hariri', th: 'แก้ไข', ha: 'Gyara' };
+  for (var k in E) if (I18N[k]) I18N[k].editbtn = E[k];
+})();
 // поле поиска в меню индикаторов и подписи новых полей (нет перевода — показывается английский)
 (function () {
   var S = { ru: 'Поиск', en: 'Search', zh: '搜索', es: 'Buscar', fr: 'Rechercher', de: 'Suche', el: 'Αναζήτηση', id: 'Cari', it: 'Cerca', ja: '検索', ko: '검색', mn: 'Хайх', pt: 'Pesquisar', tr: 'Ara', uk: 'Пошук', vi: 'Tìm kiếm', fi: 'Haku', lv: 'Meklēt', pl: 'Szukaj', sw: 'Tafuta', th: 'ค้นหา', ha: 'Nema' };
@@ -1285,6 +1331,7 @@ var cv = document.getElementById('cv');
 var ctx = cv.getContext('2d');
 var stage = document.getElementById('stage');
 var W = 0; var H = 0; var DPR = 1;
+var GAPPX = 6.4;                                             // стандартный зазор --controlGap (0.4rem) в px; уточняется в applyAxisSize
 var AXW = 56; var AXH = 44;                                  // ширина шкалы цены / высота шкалы времени (CSS-пиксели)
 var plotW = 0; var plotH = 0;
 var barW = 8; var tR = 0;
@@ -1298,17 +1345,18 @@ var yMin = 0; var yMax = 1;                                  // диапазон
 var chOn = false; var chX = 0; var chY = 0;                  // перекрестие
 var dirty = false;
 var MIN_BAR = 0.5; var MAX_BAR = 90;
-var COL = { bg: '#000000', grid: '#14181d', axis: '#8b929c', axisLine: '#242a31', up: '#26a65b', down: '#ff4a33', text: '#d5d9de', accent: '#4a9eff', cross: '#6b7480', start: '#e0a43a', mm: '#dddddd' };
+var COL = { bg: '#000000', grid: '#14181d', axis: '#8b929c', axisLine: '#242a31', up: '#26a65b', down: '#ff4a33', text: '#d5d9de', accent: '#4a9eff', cross: '#6b7480', start: '#e0a43a', mm: '#dddddd', vol: '#9ed4ff' };
 var FONT = '11px -apple-system, "Segoe UI", Roboto, sans-serif';
-// Тип графика цены и цвета растущих/падающих свечей — из меню шестерёнки на главной (Price marker): localStorage pmType / pmUp / pmDown.
+// Тип графика цены и цвета растущих/падающих свечей — из меню шестерёнки на главной (Price marker): localStorage pmType / pmUp / pmDown / pmMm / pmVol.
 var CT_LIST = ['bars', 'candles', 'hollow', 'volcandles', 'line', 'linemark', 'step', 'area', 'hlcarea', 'baseline', 'columns', 'highlow', 'ha', 'hlcbars', 'renko', 'linebreak', 'kagi', 'range', 'pnf'];
 var CT = 'candles';
 function loadPM() {
-  var t = lsGet('pmType'); var u = lsGet('pmUp'); var d = lsGet('pmDown'); var m = lsGet('pmMm');
+  var t = lsGet('pmType'); var u = lsGet('pmUp'); var d = lsGet('pmDown'); var m = lsGet('pmMm'); var v = lsGet('pmVol');
   CT = inList(CT_LIST, t) ? t : 'candles';
   COL.up = /^#[0-9a-fA-F]{6}$/.test(u || '') ? u : '#26a65b';
   COL.down = /^#[0-9a-fA-F]{6}$/.test(d || '') ? d : '#ff4a33';
   COL.mm = /^#[0-9a-fA-F]{6}$/.test(m || '') ? m : '#dddddd';
+  COL.vol = /^#[0-9a-fA-F]{6}$/.test(v || '') ? v : '#9ed4ff';
 }
 loadPM();
 
@@ -1333,13 +1381,13 @@ function applyAxisSize() {
   plotW = Math.max(10, W - AXW); plotH = Math.max(10, H - AXH); layoutPanes();
   var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
   var em = Math.round(0.4 * rem * 10) / 10;                                                  // отступ кнопок справа от края экрана = левому отступу (--controlGap)
-  document.documentElement.style.setProperty('--edgeM', em + 'px');
+  document.documentElement.style.setProperty('--edgeM', em + 'px'); GAPPX = em;
   var bl = document.getElementById('btnLatest');
   bl.style.right = em + 'px'; bl.style.bottom = ((AXH - 2 * rem) / 2 + 2 * rem + 0.4 * rem) + 'px';                           // >> — в углу, где сходятся шкалы, стандартного размера
   byId('barR').style.width = AXW + 'px';
   var tfw = byId('tfs'); tfw.style.width = AXW + 'px'; tfw.style.height = '2rem'; tfw.style.bottom = Math.max(0, (AXH - 2 * rem) / 2) + 'px';
   var sb = byId('sbar'); sb.style.bottom = (AXH + 8) + 'px'; sb.style.right = (AXW + 8) + 'px';
-  var lg = byId('btnLeg'); lg.style.top = '0.45rem'; lg.style.right = (AXW + 0.45 * rem) + 'px';
+  var lg = byId('btnLeg'); lg.style.top = '0.4rem'; lg.style.right = (AXW + 0.45 * rem) + 'px';
 }
 function xOfT(t) { return plotW + (t - tR) / D.step * barW; }          // t — начало свечи; центр = +step/2
 function tOfX(x) { return tR - (plotW - x) / barW * D.step; }
@@ -2236,17 +2284,16 @@ var VREC = null;                                                // место «
 /** Строка значений свечи в левом верхнем углу: пара, O H L C, изменение, объём. idx: -1 — нет свечи, -2 — под перекрестием пусто. */
 function LEGRES() { var rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16; return Math.ceil(2.05 * rem) + 4; }   // ширина кнопки легенды с отступом
 function drawReadout(idx) {
-  var x = 8; var y = 14; VREC = null;
+  var x = 8; var y = Math.round(GAPPX + 4); VREC = null;   // верх цифр (шрифт 11 px, середина строки) — на --controlGap от верха области графика, как у кнопки легенды
   ctx.textAlign = 'left'; ctx.fillStyle = COL.text;
   if (idx < 0) return y;
   var dec = decFor(D.c[idx]);
   var up = D.c[idx] >= D.o[idx];
   var col = up ? COL.up : COL.down;
-  var VOLC = '#9ed4ff';                                          // бирюзовый объёма, как .volume на главной
   var parts = [['O', fmtP(D.o[idx], dec), col], ['H', fmtP(D.h[idx], dec), col], ['L', fmtP(D.l[idx], dec), col], ['C', fmtP(D.c[idx], dec), col]];
   var chg = D.o[idx] > 0 ? (D.c[idx] - D.o[idx]) / D.o[idx] * 100 : 0;
   parts.push(['', (chg >= 0 ? '+' : '') + numLoc(chg.toFixed(2)) + '%', col]);
-  parts.push(['V', fmtV(D.v[idx]), VOLC]);
+  parts.push(['V', fmtV(D.v[idx]), COL.vol]);   // бирюзовый объёма — сквозная настройка pmVol (Price marker на главной)
   parts.push(['', fmtDT(D.t0 + idx * D.step) + ' ' + tzName(TZM), COL.axis]);   // время свечи, к которой относятся значения
   var maxX = plotW - 4 - LEGRES();                              // справа — место под кнопку легенды
   for (var i = 0; i < parts.length; i++) {
@@ -2384,9 +2431,12 @@ function onMouseDown(e) {
   if (z === 'psep') { md = { mode: 'psep', x: p.x, y: p.y, moved: false, tool: false }; startPsep(psepAt(p.x, p.y)); cv.style.cursor = 'ns-resize'; chOn = false; e.preventDefault(); return; }
   var rg0 = curRange();
   md = { mode: z === 'plot' ? 'pan' : z, x: p.x, y: p.y, tR: tR, barW: barW, mMin: rg0[0], mMax: rg0[1], pA: vOfY(p.y), moved: false, tool: false };
+  if (z !== 'plot' && selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); invalidate(); }
   if (z === 'plot') {
-    if (tool || placingOn()) md.tool = true;
-    else {
+    if (tool || placingOn()) {
+      md.tool = true;
+      if (tool && TOOLDEF[tool.type].pts > 1) { md.mode = 'tdrag'; tool.start = snapPt(p.x, Math.min(p.y, mainH - 1)); tool.drag = false; }   // нажали — начало; тащим — линия следует; отпустили — конец
+    } else {
       var hit = hitTest(p.x, p.y, 6);
       if (hit && hit.o === selO && canDrag(hit.o)) {             // двигать можно только уже выбранный объект: за точку — сразу, за линию — после удержания
         md.mode = 'obj'; startObjDrag(hit, p.x, p.y); chOn = false; invalidate(); e.preventDefault();
@@ -2394,8 +2444,7 @@ function onMouseDown(e) {
         else { clearTimeout(holdTm); holdTm = setTimeout(function () { if (md && md.mode === 'obj' && od && !od.live) cv.style.cursor = 'move'; }, HOLD_MS); }
         return;
       }
-      if (hit) { selectObj(hit.o); chOn = false; invalidate(); }   // первое нажатие только выбирает; перетаскивание на нём двигает график
-      else if (selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); }
+      if (selO && !(ed && ed.draft === selO) && !(hit && hit.o === selO)) { selO = null; updateSbar(); invalidate(); }   // выделяет только двойной клик (onDblClick); одиночный по другому месту снимает выделение
     }
   }
   if (md.mode === 'pan') cv.style.cursor = 'grabbing';          // перекрестие гаснет только когда пошёл сдвиг (иначе двойной клик мигает им)
@@ -2408,6 +2457,11 @@ function onMouseMove(e) {
   if (md) {
     var dx = p.x - md.x; var dy = p.y - md.y;
     if (md.mode === 'psep') { dragPsep(dy); return; }
+    if (md.mode === 'tdrag') {
+      if (!md.moved && Math.abs(dx) + Math.abs(dy) > 4) md.moved = true;
+      if (md.moved && tool) { tool.drag = true; tool.cur = snapPt(p.x, Math.min(p.y, mainH - 1)); chOn = true; chX = p.x; chY = p.y; invalidate(); }
+      return;
+    }
     if (md.mode === 'obj') {
       if (moveObjDrag(p.x, p.y, 5)) return;
       md.mode = 'pan'; cv.style.cursor = 'grabbing';           // линию не «держали» — жест это сдвиг графика
@@ -2441,6 +2495,7 @@ function onMouseUp() {
   if (md) {
     if (md.mode === 'psep') endPsep();
     else if (md.mode === 'obj') endObjDrag();
+    else if (md.mode === 'tdrag') { if (tool && md.moved && tool.drag) toolPlaceDrag(tool.start, tool.cur); else if (tool) toolPlace(md.x, md.y); }   // без протяжки — отрезок по умолчанию от точки нажатия
     else if (md.tool && !md.moved) toolPlace(md.x, md.y);
     md = null; cv.style.cursor = 'crosshair';
   }
@@ -2471,6 +2526,7 @@ function onDblClick(e) {
 // ---- касания ----
 var tc = null;                                                  // текущий жест: { mode:'pan'|'price'|'time'|'pinch'|'none', ... }
 var lpTimer = null; var lpActive = false;
+var DBL_MS = 370;                                               // окно двойного тапа — как в index.html (TILE_DBL_MS) и book.html (DBL_MS)
 var lastTap = { t: 0, x: 0, y: 0 };
 var tapTm = 0;                                                   // отложенная обработка одиночного тапа (перекрестие): двойной тап её отменяет
 var samples = [];                                               // последние положения пальца для скорости броска
@@ -2483,7 +2539,10 @@ function beginSingle(t) {
   samples = [[p.x, Date.now()]];
   if (z === 'psep') { startPsep(psepAt(p.x, p.y)); chOn = false; }
   if (z === 'plot') {
-    if (tool || placingOn()) { tc.mode = 'tool'; tc.lx = p.x; tc.ly = p.y; chOn = true; chX = p.x; chY = p.y; toolMove(p.x, p.y); }
+    if (tool || placingOn()) {
+      tc.mode = 'tool'; tc.lx = p.x; tc.ly = p.y; chOn = true; chX = p.x; chY = p.y; toolMove(p.x, p.y); tc.sx = p.x; tc.sy = p.y;
+      if (tool) { tool.start = TOOLDEF[tool.type].pts > 1 ? snapPt(p.x, Math.min(p.y, mainH - 1)) : null; tool.drag = false; }   // несколько точек: нажатие — начало, протяжка — конец
+    }
     else if (selO) { var th = hitTest(p.x, p.y, 14); if (th && th.o === selO && canDrag(th.o)) { tc.mode = 'obj'; startObjDrag(th, p.x, p.y); } }
   }
   if (tc.mode === 'pan') {
@@ -2502,6 +2561,7 @@ function onTouchStart(e) {
   if (ts.length === 1) beginSingle(ts[0]);
   else if (ts.length >= 2) {
     clearTimeout(lpTimer); lpActive = false;
+    if (tool) { tool.drag = false; tool.start = null; }
     var a = touchPt(ts[0]); var b = touchPt(ts[1]);
     var mx = (a.x + b.x) / 2; var my = (a.y + b.y) / 2;
     var rgp = curRange();
@@ -2537,7 +2597,14 @@ function onTouchMove(e) {
   }
   if (ts.length !== 1) return;
   var p = touchPt(ts[0]);
-  if (tc.mode === 'tool') { tc.lx = p.x; tc.ly = p.y; chX = p.x; chY = p.y; toolMove(p.x, p.y); return; }
+  if (tc.mode === 'tool') {
+    tc.lx = p.x; tc.ly = p.y; chX = p.x; chY = p.y;
+    if (tool && tool.start) {
+      if (!tool.drag && Math.abs(p.x - tc.sx) + Math.abs(p.y - tc.sy) > 8) tool.drag = true;
+      if (tool.drag) { tool.cur = snapPt(p.x, Math.min(p.y, mainH - 1)); invalidate(); return; }
+    }
+    toolMove(p.x, p.y); return;
+  }
   if (tc.mode === 'obj') {
     if (moveObjDrag(p.x, p.y, 10)) { if (od && od.live) tc.moved = true; return; }
     tc.mode = 'pan'; tc.moved = true; clearTimeout(lpTimer); clearTimeout(tapTm); lpActive = false;
@@ -2584,12 +2651,18 @@ function onTouchEnd(e) {
   }
   tc = null;
   if (mode === 'psep') { endPsep(); return; }
-  if (mode === 'tool') { chOn = false; toolPlace(lx, ly); return; }
+  if (mode === 'tool') {
+    chOn = false;
+    if (tool && tool.start) { if (tool.drag) toolPlaceDrag(tool.start, tool.cur); else toolPlace(x, y); }   // без протяжки — отрезок по умолчанию от точки касания
+    else toolPlace(lx, ly);
+    return;
+  }
   if (mode === 'obj') { endObjDrag(); return; }
   if (lpActive) { lpActive = false; return; }                   // перекрестие остаётся до следующего касания
   if (wasTap) {
+    if (zone !== 'plot' && selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); invalidate(); }
     var now = Date.now();
-    var dbl = now - lastTap.t < 320 && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
+    var dbl = now - lastTap.t < DBL_MS && Math.abs(x - lastTap.x) < 30 && Math.abs(y - lastTap.y) < 30;
     lastTap = { t: dbl ? 0 : now, x: x, y: y };
     if (dbl) {
       clearTimeout(tapTm); tapTm = 0; chOn = false;
@@ -2599,15 +2672,14 @@ function onTouchEnd(e) {
       return;
     }
     if (zone === 'plot') {
-      var th2 = hitTest(x, y, 14);
-      if (th2) { chOn = false; selectObj(th2.o); return; }
       clearTimeout(tapTm);                                       // одиночный тап срабатывает с задержкой, чтобы двойной не мигал перекрестием
       tapTm = setTimeout(function () {
         tapTm = 0;
-        if (selO && !(ed && ed.draft === selO)) { selO = null; updateSbar(); }
+        var hs = selO ? hitTest(x, y, 14) : null;                // выделяет только двойной тап; одиночный по другому месту снимает выделение
+        if (selO && !(ed && ed.draft === selO) && !(hs && hs.o === selO)) { selO = null; updateSbar(); }
         if (chOn) chOn = false; else { chOn = true; chX = x; chY = y; }
         invalidate();
-      }, 330);
+      }, DBL_MS);
     }
     return;
   }
@@ -2648,8 +2720,8 @@ function fTxt(k, label, def) { return { k: k, label: label, type: 'text', def: d
 var ON_OFF = [['1', 'on'], ['0', 'off']];
 var TOOLDEF = {
   line: { pts: 2, color: '#f0b90b', width: 2, fields: [fSel('extL', 'extL', ON_OFF, '0'), fSel('extR', 'extR', ON_OFF, '0')] },
-  hline: { pts: 1, color: '#4a9eff', width: 1, fields: [] },
-  vline: { pts: 1, color: '#9aa3ad', width: 1, fields: [] },
+  hline: { pts: 1, color: '#4a9eff', width: 1, fields: [fSel('extL', 'extL', ON_OFF, '1'), fSel('extR', 'extR', ON_OFF, '1')] },   // базовая точка + продление в стороны (по умолчанию в обе)
+  vline: { pts: 1, color: '#9aa3ad', width: 1, fields: [fSel('extU', 'extU', ON_OFF, '1'), fSel('extD', 'extD', ON_OFF, '1')] },
   fib: { pts: 2, color: '#b36bff', width: 1, fields: [fTxt('levels', 'levels', '0, 0.236, 0.382, 0.5, 0.618, 0.786, 1'),
     fSel('extL', 'extL', ON_OFF, '0'), fSel('extR', 'extR', ON_OFF, '1'), fSel('fill', 'fill', ON_OFF, '1')] },
   elliott: { pts: 6, color: '#26a65b', width: 2, fields: [fSel('labels', 'labels', [['0', '0 1 2 3 4 5'], ['1', '0 (1) (2) (3) (4) (5)'], ['2', '0 i ii iii iv v'], ['3', '0 I II III IV V']], '0')] },
@@ -4052,8 +4124,8 @@ function drawVolPane(p, iL, iR, hovIdx) {
   }
   ctx.globalAlpha = 1;
   if (!legOff) {
-    ctx.fillStyle = '#9ed4ff'; ctx.fillRect(8, p.top + 4, 8, 8); ctx.fillStyle = COL.text; ctx.textAlign = 'left'; ctx.fillText('Volume', 22, p.top + 8);
-    if (hovIdx >= 0 && hovIdx < D.n && D.s[hovIdx]) { ctx.fillStyle = '#9ed4ff'; fillVol(fmtV(D.v[hovIdx]), 22 + ctx.measureText('Volume  ').width, p.top + 8); }
+    ctx.fillStyle = COL.vol; ctx.fillRect(8, p.top + 4, 8, 8); ctx.fillStyle = COL.text; ctx.textAlign = 'left'; ctx.fillText('Volume', 22, p.top + 8);
+    if (hovIdx >= 0 && hovIdx < D.n && D.s[hovIdx]) { ctx.fillStyle = COL.vol; fillVol(fmtV(D.v[hovIdx]), 22 + ctx.measureText('Volume  ').width, p.top + 8); }
   }
   ctx.restore();
 }
@@ -4168,7 +4240,7 @@ function drawLegend(y, idx) {
     if (!off) { var out = getInd(o); var val = out.main && idx >= 0 && idx < D.n ? out.main[idx] : NaN; if (val === val) txt += '  ' + fmtP(val, decFor(val)); }
     item(o, txt, off, o.color);
   }
-  if (volOff) item(VOLO, 'Volume', true, '#9ed4ff');
+  if (volOff) item(VOLO, 'Volume', true, COL.vol);
   return any ? y + 15 : y;
 }
 /** Крайние цены экрана: небольшая засечка у свечи и цена рядом, со стороны, где больше места. */
@@ -4236,8 +4308,14 @@ function lvList(o) {
 /** Отрезки объекта в пикселях: [[x1,y1,x2,y2], …] (для рисования линий и для выбора пальцем/мышью). */
 function segsOf(o, P) {
   P = P || o.pts; var s = []; var i; var x1; var y1; var x2; var y2;
-  if (o.type === 'hline') { if (P.length) { y1 = yOfP(P[0].p); s.push([0, y1, plotW, y1]); } return s; }
-  if (o.type === 'vline') { if (P.length) { x1 = xOfT(P[0].t); s.push([x1, 0, x1, plotH]); } return s; }
+  if (o.type === 'hline') {                                      // от базовой точки: влево до края, вправо до края — каждое продление включается отдельно
+    if (P.length) { x1 = xOfT(P[0].t); y1 = yOfP(P[0].p); x2 = o.extL === '0' ? x1 : -2; var xr = o.extR === '0' ? x1 : plotW + 2; if (x2 > xr) { var tq = x2; x2 = xr; xr = tq; } s.push([x2, y1, xr, y1]); }
+    return s;
+  }
+  if (o.type === 'vline') {
+    if (P.length) { x1 = xOfT(P[0].t); y1 = yOfP(P[0].p); y2 = o.extU === '0' ? y1 : 0; var yb = o.extD === '0' ? y1 : plotH; if (y2 > yb) { var tz = y2; y2 = yb; yb = tz; } s.push([x1, y2, x1, yb]); }
+    return s;
+  }
   if (o.type === 'line') {
     if (P.length < 2) return s;
     x1 = xOfT(P[0].t); y1 = yOfP(P[0].p); x2 = xOfT(P[1].t); y2 = yOfP(P[1].p);
@@ -4342,8 +4420,8 @@ function drawObj(o, P, isSel) {
   ctx.fillStyle = o.color; ctx.textAlign = 'left';
   var nm = o.name;
   if (nm && P.length) {
-    if (o.type === 'hline') ctx.fillText(nm, 6, yOfP(P[0].p) - 6);
-    else if (o.type === 'vline') { ctx.save(); ctx.translate(xOfT(P[0].t) - 5, mainH - 6); ctx.rotate(-Math.PI / 2); ctx.fillText(nm, 0, 0); ctx.restore(); }
+    if (o.type === 'hline') ctx.fillText(nm, sg && sg.length ? Math.max(6, sg[0][0] + 6) : 6, yOfP(P[0].p) - 6);
+    else if (o.type === 'vline') { ctx.save(); ctx.translate(xOfT(P[0].t) - 5, sg && sg.length ? clamp(sg[0][3] - 6, 24, mainH - 6) : mainH - 6); ctx.rotate(-Math.PI / 2); ctx.fillText(nm, 0, 0); ctx.restore(); }
     else if (o.type === 'line' && sg && sg.length) ctx.fillText(nm, clamp(sg[0][2] - ctx.measureText(nm).width - 6, 4, plotW - 20), sg[0][3] - 7);
   }
   if (o.type === 'hline' && P.length) axTags.push([yOfP(P[0].p), fmtP(P[0].p, decFor(P[0].p)), o.color]);
@@ -4357,7 +4435,8 @@ function drawObjs() {
   var i;
   var OL = byZ(OBJ);
   for (i = 0; i < OL.length; i++) drawObj(OL[i], OL[i].pts, OL[i] === selO);
-  if (tool && (tool.pts.length || tool.cur)) {
+  if (tool && tool.drag && tool.start && tool.cur) drawObj(tool.proto, dragPts(tool.type, tool.start, tool.cur), true);   // протяжка: линия (и все точки волны) идёт за пальцем
+  else if (tool && (tool.pts.length || tool.cur)) {
     var P = tool.pts.slice(); if (tool.cur) P.push(tool.cur);
     drawObj(tool.proto, P, true);
   }
@@ -4377,6 +4456,22 @@ function startTool(type) {
   chOn = false; updateSbar(); invalidate();
 }
 function cancelTool() { tool = null; chOn = false; updateSbar(); invalidate(); }
+/** Точки инструмента по протяжке: у двухточечных — начало и конец; у волн Эллиотта протяжка — только первая волна (0 → 1), остальные точки идут от неё в тех же пропорциях, что и по умолчанию. */
+function dragPts(type, a, b) {
+  var out = [{ t: a.t, p: a.p }, { t: b.t, p: b.p }]; var n = TOOLDEF[type].pts; var dp = DEF_DP[type];
+  if (n <= 2 || !dp || !dp[1]) return out;
+  var dT = b.t - a.t; if (Math.abs(dT) < D.step) dT = (dT < 0 ? -1 : 1) * D.step;
+  var v0 = pv(a.p); var amp = pv(b.p) - v0; if (!(Math.abs(amp) > 0)) amp = pv(a.p * (1 + dp[1] / 100)) - v0;
+  for (var j = 2; j < n; j++) { var pr = pu(v0 + amp * dp[j] / dp[1]); if (!(pr > 0)) pr = a.p * 1e-6; out.push({ t: a.t + dT * j, p: pr }); }
+  return out;
+}
+function toolPlaceDrag(a, b) {
+  if (!tool || !D || !D.n) return;
+  var type = tool.type; var pts = dragPts(type, a, b);
+  tool = null; chOn = false; updateSbar();
+  openEditor('o', newObj(type, pts), true);                                  // обе точки заданы протяжкой, режима «следующая точка» нет
+  invalidate();
+}
 function toolMove(x, y) { if (tool && D && D.n && y < mainH) { tool.cur = snapPt(x, y); invalidate(); } }
 /** Свернуть окно до «огрызка» (имя + Maximize): график и разметка полностью живые, в том числе прикреплённая. */
 function minimizeEdit() { if (!ed) return; ed.min = true; byId('panel').style.display = 'none'; updateSbar(); invalidate(); }
@@ -4455,12 +4550,15 @@ function updateSbar() {
   var b = byId('sbar'); b.innerHTML = '';
   var box = mk('span', 'sb'); var btn;
   if (tool) {
-    box.appendChild(mk('span', '', T('tool_' + tool.type) + ' · ' + T('tapchart') + ' '));
+    box.appendChild(mk('span', '', T('tool_' + tool.type) + ' · ' + T(TOOLDEF[tool.type].pts > 1 ? 'dragchart' : 'tapchart') + ' '));
     btn = mk('button', '', T('cancel')); btn.onclick = cancelTool; box.appendChild(btn);
   } else if (ed && ed.min) {
     var nm = ed.kind === 'o' ? ed.draft.name || T('tool_' + ed.draft.type) : ed.draft.name || ed.def.title;
     box.appendChild(mk('span', '', nm + (placingOn() ? ' · ' + T('tapnext') + ' ' + (ed.placing + 1) : '') + ' '));
     btn = mk('button', '', 'Maximize'); btn.onclick = maximizeEdit; box.appendChild(btn);
+  } else if (selO && !ed) {                                      // выбранная разметка: имя и кнопка Edit (любой тап в другом месте панель закрывает)
+    box.appendChild(mk('span', '', (objName(selO) || T('tool_' + selO.type)) + ' '));
+    btn = mk('button', '', T('editbtn')); btn.onclick = function () { var o = selO; closeMenus(); if (o) openEditor('o', o); }; box.appendChild(btn);
   } else { b.style.display = 'none'; return; }
   b.appendChild(box); b.style.display = 'block';
 }
@@ -4669,7 +4767,7 @@ function importSet(set) {
 }
 function closeShare() { shr = false; hidePanel(); }
 function openShare(mode) {
-  closeMenus(); if (ed) cancelEdit();
+  closeMenus(); if (ed) cancelEdit(true);
   shr = true;
   var SEC = [
     { id: 'm', label: 'Markup', c: '#4a9eff', bd: '#2f6db5', bg: '#1a2230' }
@@ -4820,18 +4918,18 @@ function openShare(mode) {
   p.style.display = 'flex'; sync();
 }
 function hidePanel() { var p = byId('panel'); p.style.display = 'none'; if (window.mvReset) window.mvReset(p); }
-function cancelEdit() {
+function cancelEdit(keepSel) {                                     // keepSel === true — внутренний вызов (смена окна): выделение остаётся; кнопка Cancel / Esc — выделение снимается
   if (!ed) return;
   var arr = ed.kind === 'o' ? OBJ : IND; var i = arr.indexOf(ed.draft);
   if (i >= 0) { if (ed.src) arr[i] = ed.src; else arr.splice(i, 1); }
-  if (ed.kind === 'o') selO = ed.src;
+  if (ed.kind === 'o') selO = keepSel === true ? ed.src : null;
   ed = null; hidePanel(); updateSbar(); invalidate();
 }
 function closeEditor() { cancelEdit(); }
 function saveEdit() {
   if (!ed || ed.btnSave.disabled) return;
   ed.draft.name = trimS(ed.draft.name);
-  if (ed.kind === 'o') saveObj(); else saveInd();
+  if (ed.kind === 'o') { saveObj(); selO = null; } else saveInd();                     // после Save выделение снимается, панелька закрывается
   ed = null; hidePanel(); updateSbar(); invalidate();
 }
 function deleteEdit() {
@@ -4842,7 +4940,7 @@ function deleteEdit() {
   ed = null; hidePanel(); updateSbar(); invalidate();
 }
 function openEditor(kind, src, isNew) {
-  closeMenus(); if (ed) cancelEdit(); shr = false;
+  closeMenus(); if (ed) cancelEdit(true); shr = false;
   var arr = kind === 'o' ? OBJ : IND; var d = cloneItem(src); var at = arr.indexOf(src);
   ed = { kind: kind, src: isNew ? null : src, draft: d, isNew: !!isNew, def: kind === 'o' ? TOOLDEF[d.type] : defOf(d), nmTouched: d.type === 'fx', init: JSON.stringify(d, strip), bad: {} };
   if (isNew || at < 0) { ed.src = null; ed.isNew = true; arr.push(d); } else arr[at] = d;
@@ -5058,8 +5156,8 @@ function buildEditor() {
     ed.ptIn = [];
     for (i = 0; i < d.pts.length; i++) {
       var sf = d.pts.length === 1 ? '' : String(i + 1);
-      if (d.type !== 'hline') body.appendChild(edRow('x' + sf + ' = timestamp' + sf, ptNode(i, 't')));
-      if (d.type !== 'vline') body.appendChild(edRow('y' + sf + ' = price' + sf, ptNode(i, 'p')));
+      body.appendChild(edRow('x' + sf + ' = timestamp' + sf, ptNode(i, 't')));     // у горизонтальной и вертикальной — координаты базовой точки (с экрана тащится только одна из них)
+      body.appendChild(edRow('y' + sf + ' = price' + sf, ptNode(i, 'p')));
     }
     var extra = [];
     for (i = 0; i < def.fields.length; i++) extra.push(def.fields[i]);
@@ -5178,9 +5276,12 @@ function updateLegBtn() {                                       // легенд�
   if (legOff) { b.className = 'txt'; b.textContent = 'Legend'; b.title = T('legShow'); } else { b.className = ''; b.textContent = '\u00D7'; b.title = T('legHide'); }
   b.setAttribute('aria-label', b.title);
 }
+var INV_OFF = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="2.5" y="9.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">y</text><text x="2.5" y="21.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">0</text><path d="M16 20V4M13 7l3-3 3 3"/></svg>';
+var INV_ON = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="2.5" y="9.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">0</text><text x="2.5" y="21.5" font-size="8.5" font-family="system-ui,sans-serif" fill="currentColor">y</text><path d="M16 4v16M13 17l3 3 3-3"/></svg>';
 function updateModeButtons() {
   document.getElementById('btnLog').className = 'mode' + (logMode ? ' on' : '');
-  document.getElementById('btnInv').className = 'mode' + (invMode ? ' on' : '');
+  var bi = document.getElementById('btnInv'); bi.className = 'mode' + (invMode ? ' on' : '');
+  bi.innerHTML = invMode ? INV_ON : INV_OFF;                    // ось цены: 0 внизу, y вверху (стрелка вверх) / обратная (стрелка вниз, нажата)
 }
 function updateButtons() {
   var bl = document.getElementById('btnLatest');
@@ -5200,7 +5301,7 @@ function openedByHome() {
     return true;                                                                // локальная копия: достаточно живого opener
   } catch (e) { return false; }
 }
-var leaving = false;
+var leaving = false; function goMark(on) { var b = document.getElementById('back'); if (b) b.className = on ? 'go' : ''; } goMark(false);
 // Вкладку могли выгрузить из памяти, пока она была в фоне: после восстановления opener пропадает, а sessionStorage остаётся.
 // Поэтому «пришли с главной» запоминаем в sessionStorage при первой загрузке.
 try { if (openedByHome()) sessionStorage.setItem('fromHome', '1'); } catch (e) { /* без хранилища — только по opener */ }
@@ -5217,14 +5318,14 @@ function homeNote() {
   document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 4000);
 }
 function goBack() {
-  if (leaving) return; leaving = true;                                          // повторные тапы не плодят переходы
+  if (leaving) return; leaving = true; goMark(true);                                          // повторные тапы не плодят переходы
   if (cameFromHome()) {                                                         // пришли с главной: закрываем эту вкладку, главная остаётся единственной
     try { if (window.opener) window.opener.focus(); } catch (e) { /* ничего */ }
     try { window.close(); } catch (e) { /* не закрылась */ }
     setTimeout(function () {
-      if (document.hidden) { leaving = false; return; }                         // вкладка закрывается/ушла в фон — на главную не идём
+      if (document.hidden) { leaving = false; goMark(false); return; }                         // вкладка закрывается/ушла в фон — на главную не идём
       homeAlive(function (alive) {
-        if (alive) { leaving = false; homeNote(); return; }                     // закрыть нельзя, а главная уже открыта — второй не плодим
+        if (alive) { leaving = false; goMark(false); homeNote(); return; }                     // закрыть нельзя, а главная уже открыта — второй не плодим
         location.replace('index-local.html');                        // главной нигде нет — открываем её здесь без новой записи в истории
       });
     }, 400);
@@ -5232,7 +5333,7 @@ function goBack() {
   }
   location.replace('index-local.html');                              // пришли не с главной (поиск, ссылка): безусловно в корень сайта
 }
-window.addEventListener('pageshow', function () { leaving = false; });
+window.addEventListener('pageshow', function () { leaving = false; goMark(false); });
 
 // =====================================================================================================================
 // Выбор пары и биржи: та же модалка, что «добавить заметку» на главной (поиск A-Z и реверс, галки, списки бирж), только без имени и вкладки.
@@ -5324,7 +5425,7 @@ function init() {
   document.documentElement.lang = LANG;
   seoTitle();
   var ttl = byId('title'); ttl.title = T('pickTitle'); ttl.onclick = function () { closeMenus(); openPicker(false); };   // тап по названию пары — окно выбора пары и биржи
-  var back = document.getElementById('back'); back.title = T('back'); back.setAttribute('aria-label', T('back')); back.onclick = goBack;
+  var back = document.getElementById('back'); back.title = 'ExchEngine'; back.setAttribute('aria-label', 'ExchEngine'); back.onclick = goBack;
   var book = document.getElementById('book'); book.title = T('book'); book.setAttribute('aria-label', T('book')); book.onclick = openBook;
   var tfb = document.getElementById('tfBtn');
   tfb.onclick = function () { toggleMenu('tfList'); };
@@ -5368,7 +5469,8 @@ function init() {
   window.addEventListener('mouseup', onMouseUp);
   cv.addEventListener('mouseleave', onMouseLeave);
   cv.addEventListener('wheel', onWheel);
-  cv.addEventListener('dblclick', onDblClick);
+  var lastClk = { t: 0, x: 0, y: 0 };                          // двойной щелчок мышью — то же окно DBL_MS, что у двойного тапа (системное dblclick у Windows ~500 мс)
+  cv.addEventListener('click', function (e) { var n = Date.now(); var d = n - lastClk.t < DBL_MS && Math.abs(e.clientX - lastClk.x) < 30 && Math.abs(e.clientY - lastClk.y) < 30; lastClk = { t: d ? 0 : n, x: e.clientX, y: e.clientY }; if (d) onDblClick(e); });
   byId('panel').addEventListener('keydown', onPanelKey);
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   cv.addEventListener('touchstart', onTouchStart, false);
@@ -5382,7 +5484,7 @@ function init() {
   window.addEventListener('orientationchange', onResize);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (pollTimer) clearTimeout(pollTimer); poll(); } });
 
-  window.addEventListener('storage', function (e) { if (e.key === 'pmType' || e.key === 'pmUp' || e.key === 'pmDown' || e.key === 'pmMm') { loadPM(); invalidate(); } });   // настройка Price marker изменена в другой вкладке
+  window.addEventListener('storage', function (e) { if (e.key === 'pmType' || e.key === 'pmUp' || e.key === 'pmDown' || e.key === 'pmMm' || e.key === 'pmVol') { loadPM(); invalidate(); } });   // настройка Price marker изменена в другой вкладке
   layout(); applyAxisSize();
   barW = plotW < 420 ? 6 : 8;
   D = newData(TF);
