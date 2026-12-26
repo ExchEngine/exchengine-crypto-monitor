@@ -6715,7 +6715,7 @@ if (window.__pick) document.documentElement.className += ' pickMode';
 <div class="infoPanelLegalHeader"><div class="infoPanelTitle">Exchange Engine That Never Stops</div></div>
 <div class="docFooter docFooterLinks"><a class="docFooterLink" href="https://www.exchengine.com/about.html">About Us</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/contacts.html">Contacts</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/disclaimer.html">Disclaimer</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/privacy.html">Privacy Policy</a><span class="docFooterSep">|</span><a class="docFooterLink" href="https://www.exchengine.com/terms.html">Terms of Service</a></div>
 <div class="infoPanelLegalCopy"><img class="legalCopyLogo" loading="lazy" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins">ExchEngine © 2005–2026. Released under the MIT License.</div>
-<div class="infoPanelBld">2026-12-21 04:23</div>
+<div class="infoPanelBld">2026-12-26 09:09</div>
 </section>
 </div>
 </div>
@@ -14939,7 +14939,7 @@ function introOpenHref(href) {
 function introCoinMatches(text) {
   const q = String(text || '').trim();
   if (q.length < 2) return [];
-  const Q = q.toUpperCase(); const ql = q.toLowerCase(); const out = [];
+  const Q = normalizeTickerInput(q); const ql = q.toLowerCase(); const out = [];   // Q: Cyrillic lookalikes → Latin (втс = BTC), as in the pair search; names are matched as typed
   try {
     const L = MQ_I18N[currentLang] ? currentLang : 'en'; const names = MQ_I18N[L].n; const p = introPrefix();
     for (let k = 0; k < MQ_COINS.length && out.length < 12; k++) {
@@ -15022,7 +15022,7 @@ function introLoadCoins() {
 function introIndexMatches(q, room) {
   const out = []; const j = introAllCoins;
   if (!j || room <= 0) return out;
-  const Q = q.toUpperCase(); const ql = q.toLowerCase(); const hub = {};
+  const Q = normalizeTickerInput(q); const ql = q.toLowerCase(); const hub = {};
   for (let k = 0; k < MQ_COINS.length; k++) hub[MQ_COINS[k].toUpperCase()] = 1;
   const rk = [[], [], []];
   for (let i = 0; i < j.c.length; i++) {
@@ -15036,8 +15036,9 @@ function introIndexMatches(q, room) {
   const p = introPrefix();
   for (let g = 0; g < 3 && out.length < room; g++) {
     for (let n = 0; n < rk[g].length && out.length < room; n++) {
-      const c = j.c[rk[g][n]]; const key = c[0].toLowerCase().slice(0, 2); let file = '';
-      for (let m = 0; m < j.r.length; m++) if (key >= j.r[m][0] && key <= j.r[m][1]) { file = 'crypto-prices-' + j.r[m][0] + '-' + j.r[m][1] + '.html'; break; }
+      const c = j.c[rk[g][n]]; const key = c[0].toLowerCase(); let file = '';   // whole symbol: ranges may be 3+ characters deep (rca-rch)
+      if (c[2]) file = c[2] + '-tokenized-assets.html';   // tokenized stock/ETF: page of its exchange (c[2] = exchange id), the row is found by the #hash
+      else for (let m = 0; m < j.r.length; m++) if (key >= j.r[m][0] && key.slice(0, j.r[m][1].length) <= j.r[m][1]) { file = 'crypto-prices-' + j.r[m][0] + '-' + j.r[m][1] + '.html'; break; }
       if (file) out.push({ href: p + '/' + file + '#' + c[0].toLowerCase(), text: c[1] ? c[1] + ' (' + c[0] + ')' : c[0] });
     }
   }
@@ -20174,7 +20175,7 @@ let historyLoopTimer = null; // see scheduleNextHistoryRefresh/onlineHandler —
 // chain for which a rate is found wins.
 let STABLECOINS = new Set([
   'USD', 'USDT', 'USDC', 'BUSD', 'DAI', 'TUSD', 'USDP', 'FDUSD', 'USDD',
-  'GUSD', 'PYUSD', 'FRAX', 'LUSD', 'USDE', 'EURT', 'EURS', 'USTC',
+  'GUSD', 'PYUSD', 'FRAX', 'LUSD', 'USDE',
 ]);
 let STABLE_CONVERSION_CHAIN = ['USDT', 'USDC', 'USD'];
 
@@ -20240,7 +20241,8 @@ function formatPriceHTML(price, forceStableDecimals) {
     // Привычная запись по величине цены (сервер присылает числа с запасом, до 8 значащих цифр; сокращаем только при показе):
     // от 100 — два знака после запятой, в том числе у BTC (85386.04: с копейками цена «живее»), 10–99 — три знака (14.523),
     // 1–9.99 — четыре знака (XRP 1.4912).
-    const dec = absPrice >= 100 ? 2 : (absPrice >= 10 ? 3 : 4);
+    // но не больше 7 значащих цифр там, где целых много (лиры, иены…): от 100 000 — один знак, от 1 000 000 — без дробных
+    const dec = absPrice >= 1e6 ? 0 : absPrice >= 1e5 ? 1 : absPrice >= 100 ? 2 : (absPrice >= 10 ? 3 : 4);
     return localizeDecimalPoint(sign + absPrice.toFixed(dec));
   }
 
@@ -20360,26 +20362,31 @@ async function resolveQuoteToStableRate(exchange, market, quote) {
 
   const cacheKey = `${exchange}|${market || 'spot'}|${q}`;
   const cached = quoteToStableRateCache.get(cacheKey);
-  if (cached && (Date.now() - cached.ts) < QUOTE_RATE_CACHE_TTL_MS && cached.rate > 0) {
+  if (cached && (Date.now() - cached.ts) < QUOTE_RATE_CACHE_TTL_MS) {
     return cached.rate;
   }
 
+  // QUOTE/STABLE, and if the exchange has no such pair — the inverted STABLE/QUOTE (USDT/TRY, USDT/GBP…: rate = 1/price)
   for (const stable of STABLE_CONVERSION_CHAIN) {
-    try {
-      const res = await fetch(
-        `${apiBase()}/api/ticker?exchange=${encodeURIComponent(exchange)}`
-        + `&market=${encodeURIComponent(market || 'spot')}`
-        + `&base=${encodeURIComponent(q)}&quote=${encodeURIComponent(stable)}${apiCidParam()}`
-      );
-      const data = await res.json();
-      if (!data.error && typeof data.price === 'number' && Number.isFinite(data.price) && data.price > 0) {
-        quoteToStableRateCache.set(cacheKey, { rate: data.price, ts: Date.now() });
-        return data.price;
+    for (const inv of [false, true]) {
+      try {
+        const res = await fetch(
+          `${apiBase()}/api/ticker?exchange=${encodeURIComponent(exchange)}`
+          + `&market=${encodeURIComponent(market || 'spot')}`
+          + `&base=${encodeURIComponent(inv ? stable : q)}&quote=${encodeURIComponent(inv ? q : stable)}${apiCidParam()}`
+        );
+        const data = await res.json();
+        if (!data.error && typeof data.price === 'number' && Number.isFinite(data.price) && data.price > 0) {
+          const rate = inv ? 1 / data.price : data.price;
+          quoteToStableRateCache.set(cacheKey, { rate, ts: Date.now() });
+          return rate;
+        }
+      } catch {
+        // try the next pair in the chain
       }
-    } catch {
-      // try the next stablecoin in the chain
     }
   }
+  quoteToStableRateCache.set(cacheKey, { rate: null, ts: Date.now() });   // not found: do not repeat six requests for a minute
   return null;
 }
 
@@ -26383,7 +26390,7 @@ function renderInfoPanels() {
         ${legalMarqueeHtml}
         <div class="docFooter docFooterLinks">${legalLinksHtml}</div>
         <div class="infoPanelLegalCopy"><img class="legalCopyLogo" src="data:," width="48" height="48" alt="ExchEngine — Bitcoin price and crypto exchange rates monitor: BTC, ETH, USDT, USDC, altcoins and stablecoins" onerror="this.onerror=null;this.src=LEGAL_LOGO_DATA_URI">ExchEngine © 2005–<span id="infoPanelLegalCopyYear"></span>. Released under the MIT License.</div>
-        <div class="infoPanelBld">2026-12-21 04:23</div>
+        <div class="infoPanelBld">2026-12-26 09:09</div>
       </div>
     </div>
   `;
@@ -26596,5 +26603,151 @@ else pickBoot();
     <li><a href="https://www.exchengine.com/book-avax-usdt-binance.html">AVAX/USDT order book on Binance</a></li>
   </ul>
 </nav>
+<script>
+/* Проверка версии локальной копии (вставляется make-local.js только в *-local.html). ES5.
+   Сервер: GET /api/config -> "local": {"apiMin":1,"rel":"yyyy-mm-dd hh:mm","urls":["https://…"]}.
+   Формат заморожен: имена, типы и смысл этих полей не меняются; новые поля старые копии не замечают. */
+(function () {
+  var REL = '2026-12-26 09:09';                 // версия этой копии = метка внизу страницы (UTC)
+  var API_LEVEL = 1;       // уровень API, под который копия собрана
+  var SERVER_URL = 'https://www.exchengine.com';
+  var REPO = 'https://github.com/ExchEngine/exchengine-crypto-monitor';
+  if (window.__pick || (window.self !== window.top && /[?&]pick=1(&|$)/.test(location.search))) return;
+
+  // [устарела: заголовок, текст; обновление: заголовок, текст; где скачать; ваша версия; новая; не показывать]
+  var TX = {
+    ru: ['Версия устарела!', 'Ваша нынешняя версия может работать некорректно. Обновите версию.', 'Доступно обновление!', 'Появилась новая версия.', 'Скачать новую версию можно тут:', 'Ваша версия', 'Новая версия', 'Больше не показывать'],
+    en: ['Version outdated!', 'Your current version may not work correctly. Please update.', 'Update available!', 'A new version is out.', 'You can download the new version here:', 'Your version', 'New version', 'Do not show again'],
+    zh: ['版本已过时！', '您当前的版本可能无法正常工作。请更新版本。', '有可用更新！', '新版本已发布。', '可在此下载新版本：', '当前版本', '新版本', '不再显示'],
+    es: ['¡Versión obsoleta!', 'Su versión actual puede no funcionar correctamente. Actualícela.', '¡Actualización disponible!', 'Hay una nueva versión.', 'Puede descargar la nueva versión aquí:', 'Su versión', 'Nueva versión', 'No volver a mostrar'],
+    fr: ['Version obsolète !', 'Votre version actuelle peut ne pas fonctionner correctement. Veuillez la mettre à jour.', 'Mise à jour disponible !', 'Une nouvelle version est sortie.', 'Vous pouvez télécharger la nouvelle version ici :', 'Votre version', 'Nouvelle version', 'Ne plus afficher'],
+    de: ['Version veraltet!', 'Ihre aktuelle Version funktioniert möglicherweise nicht richtig. Bitte aktualisieren Sie sie.', 'Update verfügbar!', 'Eine neue Version ist erschienen.', 'Die neue Version können Sie hier herunterladen:', 'Ihre Version', 'Neue Version', 'Nicht mehr anzeigen'],
+    el: ['Η έκδοση είναι παλιά!', 'Η τρέχουσα έκδοσή σας ενδέχεται να μη λειτουργεί σωστά. Ενημερώστε την.', 'Διαθέσιμη ενημέρωση!', 'Κυκλοφόρησε νέα έκδοση.', 'Μπορείτε να κατεβάσετε τη νέα έκδοση εδώ:', 'Η έκδοσή σας', 'Νέα έκδοση', 'Να μην εμφανιστεί ξανά'],
+    id: ['Versi sudah usang!', 'Versi Anda saat ini mungkin tidak berfungsi dengan benar. Harap perbarui.', 'Pembaruan tersedia!', 'Versi baru telah terbit.', 'Anda dapat mengunduh versi baru di sini:', 'Versi Anda', 'Versi baru', 'Jangan tampilkan lagi'],
+    it: ['Versione obsoleta!', 'La versione attuale potrebbe non funzionare correttamente. Aggiornala.', 'Aggiornamento disponibile!', 'È uscita una nuova versione.', 'Puoi scaricare la nuova versione qui:', 'La tua versione', 'Nuova versione', 'Non mostrare più'],
+    ja: ['バージョンが古くなっています！', 'お使いのバージョンは正しく動作しない可能性があります。更新してください。', 'アップデートがあります！', '新しいバージョンが公開されました。', '新しいバージョンはこちらからダウンロードできます：', 'お使いのバージョン', '新しいバージョン', '今後表示しない'],
+    ko: ['버전이 오래되었습니다!', '현재 버전은 올바르게 작동하지 않을 수 있습니다. 업데이트해 주세요.', '업데이트가 있습니다!', '새 버전이 나왔습니다.', '새 버전은 여기에서 내려받을 수 있습니다:', '현재 버전', '새 버전', '다시 표시하지 않음'],
+    mn: ['Хувилбар хуучирсан!', 'Таны одоогийн хувилбар буруу ажиллаж болзошгүй. Шинэчилнэ үү.', 'Шинэчлэл гарсан!', 'Шинэ хувилбар гарлаа.', 'Шинэ хувилбарыг эндээс татаж авч болно:', 'Таны хувилбар', 'Шинэ хувилбар', 'Дахин үзүүлэхгүй'],
+    pt: ['Versão desatualizada!', 'A sua versão atual pode não funcionar corretamente. Atualize-a.', 'Atualização disponível!', 'Saiu uma nova versão.', 'Pode baixar a nova versão aqui:', 'Sua versão', 'Nova versão', 'Não mostrar novamente'],
+    tr: ['Sürüm eskimiş!', 'Mevcut sürümünüz düzgün çalışmayabilir. Lütfen güncelleyin.', 'Güncelleme mevcut!', 'Yeni bir sürüm yayımlandı.', 'Yeni sürümü buradan indirebilirsiniz:', 'Sürümünüz', 'Yeni sürüm', 'Tekrar gösterme'],
+    uk: ['Версія застаріла!', 'Ваша нинішня версія може працювати некоректно. Оновіть версію.', 'Доступне оновлення!', 'З’явилася нова версія.', 'Завантажити нову версію можна тут:', 'Ваша версія', 'Нова версія', 'Більше не показувати'],
+    vi: ['Phiên bản đã lỗi thời!', 'Phiên bản hiện tại của bạn có thể không hoạt động đúng. Vui lòng cập nhật.', 'Đã có bản cập nhật!', 'Phiên bản mới đã ra mắt.', 'Bạn có thể tải phiên bản mới tại đây:', 'Phiên bản của bạn', 'Phiên bản mới', 'Không hiển thị lại'],
+    fi: ['Versio on vanhentunut!', 'Nykyinen versiosi ei ehkä toimi oikein. Päivitä se.', 'Päivitys saatavilla!', 'Uusi versio on julkaistu.', 'Voit ladata uuden version täältä:', 'Versiosi', 'Uusi versio', 'Älä näytä uudelleen'],
+    lv: ['Versija ir novecojusi!', 'Jūsu pašreizējā versija var nedarboties pareizi. Lūdzu, atjauniniet to.', 'Pieejams atjauninājums!', 'Ir iznākusi jauna versija.', 'Jauno versiju var lejupielādēt šeit:', 'Jūsu versija', 'Jaunā versija', 'Vairs nerādīt'],
+    pl: ['Wersja jest przestarzała!', 'Obecna wersja może działać nieprawidłowo. Zaktualizuj ją.', 'Dostępna aktualizacja!', 'Ukazała się nowa wersja.', 'Nową wersję można pobrać tutaj:', 'Twoja wersja', 'Nowa wersja', 'Nie pokazuj ponownie'],
+    sw: ['Toleo limepitwa na wakati!', 'Toleo lako la sasa huenda lisifanye kazi ipasavyo. Tafadhali lisasishe.', 'Sasisho linapatikana!', 'Toleo jipya limetoka.', 'Unaweza kupakua toleo jipya hapa:', 'Toleo lako', 'Toleo jipya', 'Usionyeshe tena'],
+    th: ['เวอร์ชันล้าสมัย!', 'เวอร์ชันที่คุณใช้อยู่อาจทำงานไม่ถูกต้อง โปรดอัปเดต', 'มีการอัปเดต!', 'มีเวอร์ชันใหม่แล้ว', 'ดาวน์โหลดเวอร์ชันใหม่ได้ที่นี่:', 'เวอร์ชันของคุณ', 'เวอร์ชันใหม่', 'ไม่ต้องแสดงอีก'],
+    ha: ['Sigar ta tsufa!', 'Sigar da kuke amfani da ita a yanzu ƙila ba za ta yi aiki daidai ba. Don Allah ku sabunta ta.', 'Akwai sabuntawa!', 'Sabuwar siga ta fito.', 'Za ku iya sauke sabuwar siga a nan:', 'Sigarku', 'Sabuwar siga', 'Kada a sake nunawa']
+  };
+  var info = null;                     // {outdated, newer, rel, urls}
+
+  function get(st, k) { try { return window[st].getItem(k); } catch (e) { return null; } }
+  function put(st, k, v) { try { if (v === null) window[st].removeItem(k); else window[st].setItem(k, v); } catch (e) { /* без хранилища */ } }
+  function lang() {
+    var l = '';
+    try { l = typeof currentLang === 'string' ? currentLang : window.getLang ? window.getLang() : ''; } catch (e) { /* ещё не объявлен */ }
+    return l || get('localStorage', 'lang') || document.documentElement.lang || 'en';
+  }
+  function parse(cfg) {
+    var v = cfg && cfg.local;
+    if (!v || typeof v !== 'object') return null;
+    var rel = typeof v.rel === 'string' && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v.rel) ? v.rel : '';
+    var urls = [];
+    if (v.urls && typeof v.urls.length === 'number') {
+      for (var i = 0; i < v.urls.length && urls.length < 5; i++) if (typeof v.urls[i] === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v.urls[i])) urls.push(v.urls[i]);
+    }
+    var outdated = typeof v.apiMin === 'number' && v.apiMin > API_LEVEL;
+    var newer = rel > REL;
+    return outdated || newer ? { outdated: outdated, newer: newer, rel: rel, urls: urls.length ? urls : [REPO] } : null;
+  }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.appendChild(document.createTextNode(text)); return e; }
+  function style() {
+    if (document.getElementById('verCss')) return;
+    var st = el('style'); st.id = 'verCss';
+    st.appendChild(document.createTextNode(
+      '#verOv{position:fixed;left:0;top:0;right:0;bottom:0;z-index:100001;background:rgba(0,0,0,.72);overflow:auto;text-align:center;padding:.5rem;box-sizing:border-box}' +
+      '#verBox{display:inline-block;text-align:left;width:22rem;max-width:100%;margin-top:18vh;box-sizing:border-box;background:#1a1a1e;border:1px solid #333;border-radius:10px;padding:1rem;color:#999;font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}' +
+      '#verBox .t{color:#ccc;font-weight:700;font-size:15px;padding:0 0 .5rem 1.5rem;border-bottom:1px solid #ccc;margin-bottom:.8rem}' +
+      '#verBox p{margin:0 0 .7rem}#verBox .v{margin:0;color:#ccc}#verBox .g{margin-bottom:.7rem}' +
+      '#verBox a{display:block;color:#8ab4f8;text-decoration:underline;word-wrap:break-word;margin-bottom:.6rem}' +
+      '#verBox label{display:flex;align-items:center;margin-top:.9rem;color:#bbb;font-size:13px;cursor:pointer}#verBox input{width:1.05rem;height:1.05rem;margin:0 .5rem 0 0;flex-shrink:0}' +
+      '#verBox .b{text-align:right;margin-top:.8rem}' +
+      '#verBox button{min-width:3.6rem;height:2.2rem;padding:0 .8rem;background:#1e2620;border:1px solid #4a9d6e;border-radius:6px;color:#7fd9a5;font-size:14px;cursor:pointer}'));
+    document.head.appendChild(st);
+  }
+  function show() {
+    if (!info || document.getElementById('verOv')) return;
+    style();
+    var L = TX[lang()] || TX.en, old = info.outdated;
+    var ov = el('div'); ov.id = 'verOv';
+    var box = el('div'); box.id = 'verBox'; box.setAttribute('role', 'dialog');
+    box.appendChild(el('div', 't', L[old ? 0 : 2]));
+    box.appendChild(el('p', '', L[old ? 1 : 3]));
+    var g = el('div', 'g');
+    g.appendChild(el('p', 'v', L[5] + ': ' + REL));
+    if (info.newer) g.appendChild(el('p', 'v', L[6] + ': ' + info.rel));
+    box.appendChild(g);
+    box.appendChild(el('p', '', L[4]));
+    for (var i = 0; i < info.urls.length; i++) {
+      var u = info.urls[i], shown = u.replace(/^https:\/\//, ''), cut = shown.lastIndexOf('/') + 1;
+      var a = el('a', '', shown.slice(0, cut)); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      if (cut) a.appendChild(el('wbr'));
+      a.appendChild(document.createTextNode(shown.slice(cut)));
+      box.appendChild(a);
+    }
+    var tick = null;
+    if (!old) {
+      var lb = el('label'); tick = el('input'); tick.type = 'checkbox'; tick.checked = get('localStorage', 'verSkip') === info.rel;
+      lb.appendChild(tick); lb.appendChild(el('span', '', L[7])); box.appendChild(lb);
+    }
+    var bar = el('div', 'b'), ok = el('button', '', 'OK'); ok.type = 'button';
+    ok.onclick = function () {
+      if (tick) put('localStorage', 'verSkip', tick.checked ? info.rel : null);
+      ov.parentNode.removeChild(ov);
+    };
+    bar.appendChild(ok); box.appendChild(bar); ov.appendChild(box);
+    ov.onkeydown = function (e) { e.stopPropagation(); };
+    document.body.appendChild(ov);
+    try { ok.focus(); } catch (e) { /* не важно */ }
+  }
+  function menuItem() {
+    var menu = document.getElementById('hamburgerMenu');
+    if (!menu || document.getElementById('verMenuBtn')) return;
+    var b = el('button', '', 'Update available'); b.id = 'verMenuBtn'; b.type = 'button';
+    b.style.color = '#7fd9a5';
+    // без data-headermenu-item: общий обработчик меню на незнакомый пункт открывает «в разработке». Закрываем меню его же кнопкой.
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var h = document.getElementById('hamburgerBtn');
+      if (h) h.click();
+      show();
+    });
+    menu.insertBefore(b, menu.firstChild);
+  }
+  function apply(cfg) {
+    info = parse(cfg);
+    if (!info) return;
+    menuItem();
+    // сам попап — один раз за сеанс вкладки (переходы главная <-> график его не повторяют); «не показывать» действует на этот релиз
+    var mark = info.outdated ? 'old' : info.rel;
+    if (!info.outdated && get('localStorage', 'verSkip') === info.rel) return;
+    if (get('sessionStorage', 'verShown') === mark) return;
+    put('sessionStorage', 'verShown', mark);
+    show();
+  }
+  function ask(retry) {
+    var x = new XMLHttpRequest();
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var cfg = null;
+      try { if (x.status === 200) cfg = JSON.parse(x.responseText); } catch (e) { /* не JSON */ }
+      if (cfg) apply(cfg); else if (retry) setTimeout(function () { ask(false); }, 30000);   // нет связи — молча, ещё одна попытка
+    };
+    try { x.open('GET', SERVER_URL + '/api/config', true); x.timeout = 20000; x.send(); } catch (e) { /* молча */ }
+  }
+  ask(true);
+}());
+</script>
 </body>
 </html>
